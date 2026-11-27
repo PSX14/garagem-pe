@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 1119)
-Total output lines: 67
-
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
@@ -29,7 +26,18 @@ test('selected photos are copied from cache into the private persistent director
 
 test('denied permission reports an actionable message without opening the picker', async () => {
   jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue({ granted: false } as Awaited<ReturnType<typeof ImagePicker.requestMediaLibraryPermissionsAsync>>);
-  await expect(pickGaragePhotos(0)).…119 tokens truncated…hoto limit stops another picker launch', async () => {
+  await expect(pickGaragePhotos(0)).rejects.toThrow('negado');
+  expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+});
+
+test('cancelling the picker does not create or remove files', async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: true, assets: null });
+  expect(await pickGaragePhotos(0)).toEqual([]);
+  expect(FileSystem.copyAsync).not.toHaveBeenCalled();
+  expect(FileSystem.deleteAsync).not.toHaveBeenCalled();
+});
+
+test('the five-photo limit stops another picker launch', async () => {
   await expect(pickGaragePhotos(5)).rejects.toThrow('até 5 fotos');
   expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
 });
