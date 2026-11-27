@@ -2,7 +2,7 @@
 
 O APK é uma versão de demonstração instalável diretamente no Android, sem precisar abrir o Expo Go. Sua geração usa o perfil `preview` do EAS Build e mantém o pagamento simulado.
 
-**[Baixar o APK de demonstração](https://expo.dev/artifacts/eas/UtxAfkNKWWoV2578_AnpMXaX3m1dUS0BB6vkqVeit2E.apk)**. O arquivo foi gerado pelo Expo em 27/11/2026; o link poderá expirar. A instalação e os fluxos desta versão ainda precisam ser testados em um celular.
+**APK em correção:** o arquivo gerado em 27/11/2026 instalou no celular testado, mas fechou imediatamente ao abrir. Ainda não é uma versão funcional para entrega; uma nova versão será disponibilizada após identificar e corrigir a causa.
 
 ## Instalar no celular
 
