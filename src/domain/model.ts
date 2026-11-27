@@ -64,6 +64,7 @@ export function transition(state: AppState, action: Action): AppState {
         driverId: 'local', driverName: validateName(state.profile.name), plate, vehicle, vehicleType, startAt: new Date(start).toISOString(), endAt,
         ...calculatePrice(garage, action.input.hours, billingMode), pricePerHour: garage.pricePerHour, pricePerDay: garage.pricePerDay, billingMode, paymentMethod,
         status: 'confirmed', code: generateBookingCode(action.id, state.bookings.map((item) => item.code)), createdAt: new Date(now).toISOString(),
+        ...(action.input.agreementVersion === 'academico-1' ? { agreement: { version: 'academico-1', acceptedAt: new Date(now).toISOString() } } : {}),
       };
       return { ...state, bookings: [...state.bookings, booking], profile: { ...state.profile, plate, vehicle } };
     }
@@ -136,3 +137,4 @@ export function transition(state: AppState, action: Action): AppState {
     case 'reset': return createInitialState();
   }
 }
+

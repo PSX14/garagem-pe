@@ -22,6 +22,7 @@ export interface Booking {
   startAt: string; endAt: string; total: number; commission: number; net: number;
   pricePerHour: number; pricePerDay: number | null; billingMode: BillingMode; paymentMethod: PaymentMethod;
   status: BookingStatus; code: string; createdAt: string;
+  agreement?: { version: string; acceptedAt: string };
 }
 export interface Review { id: string; bookingId: string; authorRole: Role; score: number; comment: string }
 export interface SearchFilters {
@@ -35,7 +36,7 @@ export interface AppState {
   garages: Garage[]; bookings: Booking[]; favorites: string[]; vehicles: Vehicle[]; reviews: Review[];
   filters: SearchFilters; preferences: Preferences;
 }
-export interface BookingInput { garageId: string; startAt: string; hours: number; endAt?: string; plate: string; vehicle: string; vehicleType?: VehicleType; billingMode?: BillingMode; paymentMethod?: PaymentMethod }
+export interface BookingInput { garageId: string; startAt: string; hours: number; endAt?: string; plate: string; vehicle: string; vehicleType?: VehicleType; billingMode?: BillingMode; paymentMethod?: PaymentMethod; agreementVersion?: string }
 export type GarageInput = Omit<Garage, 'id' | 'ownerId' | 'ownerName' | 'active' | 'rating' | 'reviews' | 'theme'>;
 export type Action =
   | { type: 'onboard'; name: string; role: Role }
@@ -52,3 +53,4 @@ export type Action =
   | { type: 'deleteVehicle'; id: string }
   | { type: 'review'; review: Review }
   | { type: 'reset' };
+

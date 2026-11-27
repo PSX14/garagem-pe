@@ -87,11 +87,21 @@ it('submits selected saved vehicle, dates, billing and a simulated payment', asy
   const booked = jest.fn(); const garage = state.garages[0]!;
   const screen = render(<BookingForm garageId={garage.id} onBack={jest.fn()} onBooked={booked} />);
   fireEvent.press(screen.getByText('Cartão simulado'));
+  fireEvent.press(screen.getByLabelText('Aceito os termos do aplicativo'));
+  fireEvent.press(screen.getByLabelText('Aceito as condições da reserva'));
   fireEvent.press(screen.getByTestId('confirm-booking'));
   await waitFor(() => expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'book', input: expect.objectContaining({ garageId: garage.id, vehicle: state.vehicles[0]!.label, plate: state.vehicles[0]!.plate, paymentMethod: 'card', billingMode: 'hour', hours: 2 }) })));
   expect(booked).toHaveBeenCalledWith(expect.stringMatching(/^res-/));
   const action = dispatch.mock.calls[0]![0];
   expect(transition(state, action).bookings.at(-1)!.code).toMatch(/^GPE-[A-Z0-9]{6}$/);
+  expect(transition(state, action).bookings.at(-1)!.agreement).toEqual({ version: 'academico-1', acceptedAt: action.type === 'book' ? action.now : '' });
+});
+
+it('exige aceitar ambos os documentos antes de confirmar a reserva', async () => {
+  const screen = render(<BookingForm garageId={state.garages[0]!.id} onBack={jest.fn()} onBooked={jest.fn()} />);
+  fireEvent.press(screen.getByTestId('confirm-booking'));
+  await waitFor(() => expect(screen.getByText('Leia e aceite os dois documentos para continuar.')).toBeTruthy());
+  expect(dispatch).not.toHaveBeenCalled();
 });
 
 it('uses the current picker value/dismiss callbacks and keeps Recife wall-clock time', () => {
@@ -162,3 +172,4 @@ it('round-trips Recife wall-clock picker fields across UTC date boundaries', () 
   expect(fields.getDate()).toBe(9); expect(fields.getHours()).toBe(22); expect(fields.getMinutes()).toBe(30);
   expect(fromRecifePickerDate(fields).toISOString()).toBe(instant.toISOString());
 });
+

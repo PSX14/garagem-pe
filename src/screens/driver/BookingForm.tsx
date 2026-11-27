@@ -47,6 +47,8 @@ export function BookingForm({ garageId, onBack, onBooked }: { garageId: string; 
   const [vehicleId, setVehicleId] = useState(() => state.vehicles.find(vehicle => garage?.vehicleTypes.includes(vehicle.type))?.id ?? '');
   const [addingVehicle, setAddingVehicle] = useState(false);
   const [payment, setPayment] = useState<PaymentMethod>('pix');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [reservationAccepted, setReservationAccepted] = useState(false);
   const [billing, setBilling] = useState<BillingMode>(state.filters.billingMode === 'day' && garage?.pricePerDay ? 'day' : 'hour');
   const [error, setError] = useState('');
   const [submittedId] = useState(() => `res-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
@@ -70,8 +72,9 @@ export function BookingForm({ garageId, onBack, onBooked }: { garageId: string; 
   async function submit() {
     setError('');
     if (!vehicle) { setError('Selecione ou cadastre um veículo.'); return; }
+    if (!termsAccepted || !reservationAccepted) { setError('Leia e aceite os dois documentos para continuar.'); return; }
     try {
-      await dispatch({ type: 'book', id: submittedId, now: new Date().toISOString(), input: { garageId, startAt: schedule.start.toISOString(), endAt: schedule.end.toISOString(), hours, plate: vehicle.plate, vehicle: vehicle.label, vehicleType: vehicle.type, billingMode: billing, paymentMethod: payment } });
+      await dispatch({ type: 'book', id: submittedId, now: new Date().toISOString(), input: { garageId, startAt: schedule.start.toISOString(), endAt: schedule.end.toISOString(), hours, plate: vehicle.plate, vehicle: vehicle.label, vehicleType: vehicle.type, billingMode: billing, paymentMethod: payment, agreementVersion: 'academico-1' } });
       onBooked(submittedId);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível reservar. Tente novamente.'); }
   }
@@ -87,9 +90,11 @@ export function BookingForm({ garageId, onBack, onBooked }: { garageId: string; 
     <Card><Txt variant="heading">Tipo de reserva</Txt><View style={common.wrap}><Pill title={`Por hora · ${money(garage.pricePerHour)}`} selected={billing === 'hour'} onPress={() => setBilling('hour')} />{garage.pricePerDay !== null && <Pill title={`Por diária · ${money(garage.pricePerDay)}`} selected={billing === 'day'} onPress={() => setBilling('day')} />}</View>{billing === 'day' && <Txt variant="small" color={colors.muted}>Cada diária cobre até 24 horas. Os horários de funcionamento da vaga continuam valendo.</Txt>}</Card>
     <Card><Txt variant="heading">Pagamento</Txt><View style={common.wrap}>{(['pix', 'card', 'cash'] as const).map(value => <Pill key={value} title={paymentLabels[value]} selected={payment === value} onPress={() => setPayment(value)} />)}</View><Notice>Escolha apenas a forma simulada. Não informe cartão, CPF, conta bancária ou chave Pix.</Notice></Card>
     {validDuration && <BookingSummary garage={garage} hours={hours} billingMode={billing} />}
+    <Card><Txt variant="heading">Documentos da reserva</Txt><Notice>Textos de demonstração acadêmica, não contratos jurídicos definitivos. Não há pagamento real nem assinatura pelo proprietário.</Notice><Txt variant="label">Termos do aplicativo · versão acadêmica 1</Txt><Txt>O Garagem PE apresenta uma simulação de busca e reserva. Os dados exibidos podem ser fictícios. As formas de pagamento são apenas ilustrativas e não movimentam dinheiro.</Txt><Pressable accessibilityRole="checkbox" accessibilityLabel="Aceito os termos do aplicativo" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted(value => !value)}><Txt variant="label">{termsAccepted ? '☑' : '☐'} Li e aceito os termos do aplicativo</Txt></Pressable><View style={common.divider} /><Txt variant="label">Condições da reserva · versão acadêmica 1</Txt><Txt>O motorista seleciona o espaço, período e veículo exibidos nesta tela. O proprietário declara ter autorização para anunciar a vaga. As regras do espaço e os valores apresentados fazem parte desta simulação.</Txt><Txt>O total é simulado e já inclui a comissão indicada no resumo. Não há cobrança nem repasse. O cancelamento e as demais condições são apenas demonstrações e devem ser revisados antes de uso real.</Txt><Pressable accessibilityRole="checkbox" accessibilityLabel="Aceito as condições da reserva" accessibilityState={{ checked: reservationAccepted }} onPress={() => setReservationAccepted(value => !value)}><Txt variant="label">{reservationAccepted ? '☑' : '☐'} Li e aceito as condições da reserva</Txt></Pressable></Card>
     <Notice>Cancelamento gratuito enquanto o horário de entrada estiver no futuro. Depois da entrada prevista, o cancelamento não estará disponível. Esta reserva é fictícia.</Notice>
     {!!error && <View accessibilityLiveRegion="polite"><Txt color={colors.danger} style={{ fontWeight: '600' }}>{error}</Txt></View>}
     <Button title="Confirmar reserva simulada" testID="confirm-booking" icon="check" disabled={!garage.active || state.role !== 'driver'} onPress={submit} />
   </Screen>;
 }
 const styles = StyleSheet.create({ dateControl: { padding: 12, minHeight: 65, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.background, gap: 5 } });
+

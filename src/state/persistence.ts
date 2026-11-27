@@ -34,6 +34,7 @@ function isGarage(value: unknown): value is Garage {
 }
 function isBooking(value: unknown, garageIds: string[]): value is Booking {
   if (!isRecord(value) || !nonempty(value, ['id', 'garageId', 'garageName', 'address', 'accessInstructions', 'driverId', 'driverName', 'plate', 'vehicle', 'code'])) return false;
+  if (value.agreement !== undefined && (!isRecord(value.agreement) || value.agreement.version !== 'academico-1' || !isDate(value.agreement.acceptedAt))) return false;
   if (!garageIds.includes(String(value.garageId)) || !isString(value.status) || !['confirmed', 'active', 'completed', 'cancelled'].includes(value.status)) return false;
   if (!isString(value.vehicleType) || !['car', 'motorcycle'].includes(value.vehicleType) || !isString(value.paymentMethod) || !['pix', 'card', 'cash'].includes(value.paymentMethod) || !isString(value.billingMode) || !['hour', 'day'].includes(value.billingMode)) return false;
   if (!isDate(value.startAt) || !isDate(value.endAt) || !isDate(value.createdAt) || Date.parse(value.endAt) <= Date.parse(value.startAt) || Date.parse(value.createdAt) > Date.parse(value.startAt)) return false;
@@ -134,3 +135,4 @@ export async function persistState(state: AppState): Promise<void> {
   if (!isAppState(state)) throw new Error('Não foi possível salvar: os dados do aplicativo estão inválidos.');
   try { await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { throw new Error(`Não foi possível salvar os dados neste aparelho. Tente novamente. Detalhe: ${errorDetail(error)}`); }
 }
+
