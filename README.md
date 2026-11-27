@@ -16,7 +16,7 @@ O projeto contém as principais telas dos modos motorista e proprietário, formu
 
 Para começar no PowerShell, abra a pasta que contém `package.json`, configure o `.env`, execute `npm.cmd ci` e `npm.cmd start`, e abra o QR Code no Expo Go para Android compatível com SDK 58.
 
-**APK Android:** um APK de demonstração foi gerado com o perfil `preview`. [Baixe o APK](https://expo.dev/artifacts/eas/UtxAfkNKWWoV2578_AnpMXaX3m1dUS0BB6vkqVeit2E.apk) e siga as [instruções de instalação](outputs/INSTALACAO-ANDROID.md). A instalação e os fluxos dessa versão ainda precisam ser testados no celular. O mapa é esquemático e local.
+**APK Android:** a versão de demonstração gerada instalou, mas fechou imediatamente ao abrir no celular testado. Ela está em correção e não deve ser considerada funcional para entrega. As [instruções e limitações](outputs/INSTALACAO-ANDROID.md) serão atualizadas após a correção.
 
 **PowerShell:** se aparecer bloqueio de `npm.ps1` ou `npx.ps1`, use `npm.cmd` e `npx.cmd` nos comandos deste guia, por exemplo `npm.cmd ci` e `npm.cmd start`.
 
