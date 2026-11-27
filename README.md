@@ -6,6 +6,8 @@
 
 Integrantes: Gabriel Santos e Hirla de Andrade. Consulte a [tabela de testes](outputs/ENTREGA-FINAL-TESTES.md) e o [roteiro de apresentação](outputs/ROTEIRO-APRESENTACAO.md).
 
+Para instalar e testar uma versão APK de demonstração, consulte as [instruções de instalação no Android](outputs/INSTALACAO-ANDROID.md).
+
 ## Entrega: versão navegável
 
 O projeto contém as principais telas dos modos motorista e proprietário, formulários com validações e persistência local. O código está neste [repositório público](https://github.com/PSX14/garagem-pe).
