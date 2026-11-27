@@ -16,7 +16,7 @@ O projeto contém as principais telas dos modos motorista e proprietário, formu
 
 Para começar no PowerShell, abra a pasta que contém `package.json`, configure o `.env`, execute `npm.cmd ci` e `npm.cmd start`, e abra o QR Code no Expo Go para Android compatível com SDK 58.
 
-**APK Android:** o perfil `preview` foi preparado em `eas.json`. Siga o [guia para gerar e instalar o APK](outputs/GERAR-APK.md). A compilação EAS e a instalação do APK ainda não foram executadas; as evidências de execução existentes são do Expo Go. O APK demonstrativo usará diretamente o mapa local com preços clicáveis.
+**APK Android:** um APK de demonstração foi gerado com o perfil `preview`. [Baixe o APK](https://expo.dev/artifacts/eas/UtxAfkNKWWoV2578_AnpMXaX3m1dUS0BB6vkqVeit2E.apk) e siga as [instruções de instalação](outputs/INSTALACAO-ANDROID.md). A instalação e os fluxos dessa versão ainda precisam ser testados no celular. O mapa é esquemático e local.
 
 **PowerShell:** se aparecer bloqueio de `npm.ps1` ou `npx.ps1`, use `npm.cmd` e `npx.cmd` nos comandos deste guia, por exemplo `npm.cmd ci` e `npm.cmd start`.
 
@@ -218,7 +218,7 @@ npm run bundle:android
 npx expo export --platform android --output-dir outputs/android-bundle
 ```
 
-A exportação produz JavaScript/Hermes, recursos e metadados Android; **não é um APK ou AAB instalável**. O modo de execução desta entrega é Expo Go Android.
+A exportação produz JavaScript/Hermes, recursos e metadados Android; **não é um APK ou AAB instalável**. O APK é gerado separadamente pelo EAS Build e pode ser instalado sem Expo Go.
 
 Os testes cobrem preço/duração, comissão/líquido, conflitos, disponibilidade, datas passadas, filtros, códigos, cadastro e autorização, estados da reserva, avaliações, migração/persistência, fila do provider, fotos e componentes dos fluxos. A execução nativa, o reinício e a comparação com as referências visuais têm evidência própria; um bundle ou teste unitário aprovado não substitui essas verificações. Consulte `PROGRESS.md` e os registros produzidos em `outputs/` para os resultados da auditoria.
 
