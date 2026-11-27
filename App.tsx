@@ -10,6 +10,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { Button, Empty, Icon, Screen, Txt } from './src/ui/components';
 import { colors } from './src/ui/theme';
+import { supabase } from './src/lib/supabase';
 
 type Tab = 'home' | 'bookings' | 'favorites' | 'profile' | 'garages' | 'earnings';
 type Route = { name: 'garage'; id: string } | { name: 'reserve'; id: string } | { name: 'booking'; id: string; justBooked?: boolean } | { name: 'edit'; id?: string };
@@ -54,10 +55,18 @@ function Navigation() {
 }
 function Root() {
   const { state, loading, error, reload, restore } = useApp();
-  if (loading) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthenticated(!!session?.user);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  if (loading || authenticated === null) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
   if (error || !state) return <SafeAreaView style={styles.root}><Screen><Empty icon="alert-circle" title="Seus dados precisam de atenção" description={error ?? 'Não foi possível carregar a demonstração.'} /><Button title="Tentar novamente" onPress={reload} /><Button title="Restaurar demonstração" variant="danger" onPress={() => Alert.alert('Restaurar seus dados?', 'Os dados atuais serão substituídos pelos dados de demonstração. Uma cópia de dados corrompidos, quando encontrada, é preservada pelo serviço local.', [{ text: 'Manter', style: 'cancel' }, { text: 'Restaurar', style: 'destructive', onPress: () => { void restore().catch(reason => Alert.alert('Erro ao restaurar', reason.message)); } }])} /></Screen></SafeAreaView>;
-  return state.onboarded ? <Navigation /> : <SafeAreaView style={styles.root}><WelcomeScreen /></SafeAreaView>;
+  return authenticated && state.onboarded ? <Navigation /> : <SafeAreaView style={styles.root}><WelcomeScreen /></SafeAreaView>;
 }
 export default function App() { return <SafeAreaProvider><StatusBar style="dark" /><AppProvider><Root /></AppProvider></SafeAreaProvider>; }
 const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background }, flex: { flex: 1 }, loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 15 }, tabs: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingTop: 8, paddingBottom: 7 }, tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3 }, tabIcon: { minWidth: 46, height: 30, borderRadius: 12, alignItems: 'center', justifyContent: 'center' } });
+
 
