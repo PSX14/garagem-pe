@@ -1,6 +1,10 @@
 # Garagem PE
 
+> **Atualização da versão:** este README contém instruções históricas da versão demonstrativa. A versão atual usa Expo SDK 58 e Supabase para cadastro, login e sincronização de uma cópia do estado por conta. Antes de iniciar, copie `.env.example` para `.env` e informe a URL do projeto e a chave pública publishable/anon. Nunca coloque uma chave secret ou service_role no aplicativo. As capturas e resultados de setembro documentam uma versão anterior e precisam ser repetidos na versão atual.
+
 **Estacione fácil. Ganhe com seu espaço.**
+
+Integrantes: Gabriel Santos e Hirla de Andrade. Consulte a [tabela de testes](outputs/ENTREGA-FINAL-TESTES.md) e o [roteiro de apresentação](outputs/ROTEIRO-APRESENTACAO.md).
 
 ## Entrega: versão navegável
 
@@ -8,7 +12,7 @@ O projeto contém as principais telas dos modos motorista e proprietário, formu
 
 **[Veja as cinco capturas reais e o roteiro de avaliação](outputs/versao-navegavel/README.md).** A seleção inclui início, detalhes da vaga, formulário de reserva, cadastro de vaga e painel do proprietário. As capturas foram feitas no Expo Go para Android em 09/09/2026; a documentação desta entrega foi organizada em 16/10/2026.
 
-Para começar no PowerShell, abra a pasta do projeto e execute `npm.cmd ci` e `npm.cmd start`. Depois abra o QR Code no Expo Go para Android compatível com SDK 57. As instruções completas e as limitações estão abaixo.
+Para começar no PowerShell, abra a pasta que contém `package.json`, configure o `.env`, execute `npm.cmd ci` e `npm.cmd start`, e abra o QR Code no Expo Go para Android compatível com SDK 58.
 
 **APK Android:** o perfil `preview` foi preparado em `eas.json`. Siga o [guia para gerar e instalar o APK](outputs/GERAR-APK.md). A compilação EAS e a instalação do APK ainda não foram executadas; as evidências de execução existentes são do Expo Go. O APK demonstrativo usará diretamente o mapa local com preços clicáveis.
 
@@ -16,7 +20,7 @@ Para começar no PowerShell, abra a pasta do projeto e execute `npm.cmd ci` e `n
 
 Aplicativo acadêmico mobile para conectar motoristas a vagas privadas ociosas em Recife e na Região Metropolitana. O motorista pesquisa e reserva; o proprietário cadastra espaços, recebe reservas e acompanha ganhos simulados. Os dois modos usam o mesmo aplicativo e podem ser alternados na aba **Perfil**.
 
-Toda a interface foi construída com **React Native, Expo e TypeScript strict**, usando componentes nativos e `StyleSheet`. Não há frontend web, HTML, CSS, React DOM, WebView, backend, autenticação real, banco remoto ou integração de pagamentos. O Metro executado durante o desenvolvimento serve o bundle do aplicativo; ele não é um backend do produto.
+Toda a interface foi construída com **React Native, Expo e TypeScript strict**, usando componentes nativos e `StyleSheet`. O Supabase fornece autenticação e persistência remota; o estado também é mantido localmente. Os pagamentos são simulados.
 
 ## Instalar e iniciar
 
@@ -26,7 +30,7 @@ Pré-requisitos:
 
 - Node.js compatível com as dependências. O ambiente utilizado tem **Node 24.19.0** e **npm 11.17.0**; a linha Node 24 deve ser pelo menos 24.3.0.
 - npm, com as versões exatas resolvidas no `package-lock.json`.
-- Aparelho Android ou emulador Android e **Expo Go com suporte ao SDK 57**.
+- Aparelho Android e **Expo Go com suporte ao SDK 58**.
 - Internet para instalar dependências e conexão entre computador e Android para carregar o bundle de desenvolvimento.
 
 ```sh
@@ -34,14 +38,16 @@ npm ci
 npm start
 ```
 
+Antes de iniciar, copie `.env.example` para `.env` e preencha `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` com a URL e a chave pública do projeto Supabase. O arquivo `.env` não deve ser publicado. Em PowerShell, use `Copy-Item .env.example .env` e abra o arquivo para editar.
+
 No Android físico:
 
-1. Abra o Expo Go compatível com SDK 57.
+1. Abra o Expo Go compatível com SDK 58.
 2. Mantenha computador e aparelho na mesma rede.
 3. Use a leitura de QR Code do Expo Go para abrir o endereço mostrado pelo terminal.
-4. Aguarde o carregamento e toque em **Encontrar uma vaga**, **Disponibilizar uma vaga** ou **Entrar no modo demonstração**.
+4. Aguarde o carregamento e escolha o modo demonstração ou **Já tenho uma conta · Entrar**. No login há acesso ao cadastro.
 
-Mantenha o terminal do Expo aberto enquanto usa a versão de desenvolvimento. Não é necessário cadastrar uma conta no Garagem PE ou configurar variáveis de ambiente, credenciais ou serviços externos.
+Mantenha o terminal do Expo aberto enquanto usa a versão de desenvolvimento. O cadastro e login requerem as variáveis públicas do Supabase configuradas no `.env` e conexão com a internet.
 
 ### Emulador Android
 
@@ -135,7 +141,7 @@ O PDF `Garagem_PE_Formulario_e_Mockups.pdf` e os cinco arquivos `Garagem_PE_Mock
 
 As adaptações funcionais preservam a privacidade e a natureza acadêmica: não há selo de verificação de identidade ou propriedade, um preço ilustrado não substitui os dados do anúncio e a comissão segue a divisão explicitada na seção de valores. A comparação visual final e as evidências de execução Android são registradas separadamente.
 
-Base: **Expo SDK 57**, **React Native 0.86.3**, **React 19.2.3** e **TypeScript 6 strict**, com `noUncheckedIndexedAccess`. As versões compatíveis dos módulos Expo e nativos estão no `package.json` e no lockfile.
+Base atual: **Expo SDK 58**, **React Native 0.88.1**, **React 19.3.0** e **TypeScript 6 strict**, com `noUncheckedIndexedAccess`. As versões estão no `package.json` e no lockfile.
 
 Complementos: AsyncStorage, React Native Maps, Expo Location, Expo Image Picker, Expo FileSystem, DateTimePicker, Expo Vector Icons, Safe Area Context, Jest/Jest Expo e React Native Testing Library.
 
@@ -216,10 +222,11 @@ Os testes cobrem preço/duração, comissão/líquido, conflitos, disponibilidad
 
 ## Limitações e evolução
 
-Este protótipo simula uma comunidade em **um único aparelho**. Não sincroniza dados entre usuários ou dispositivos, não confirma identidade ou propriedade, não possui mensageria, notificações remotas, suporte operacional, seguro, geocodificação de endereços ou navegação viária própria. A declaração de autorização é local, sem análise documental.
+Este protótipo mantém dados no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização remota pode falhar sem impedir a operação local e não há resolução de conflitos entre aparelhos. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
 
 O armazenamento acadêmico não substitui proteção de dados e controle de acesso de um produto comercial. Use informações fictícias. Desinstalar ou limpar os dados do ambiente Expo Go pode remover cadastros e fotos locais. A orientação principal é retrato e o alvo de validação é Android; a presença de iOS no manifesto não representa uma validação em iPhone.
 
 O painel financeiro e a ocupação são simulações calculadas a partir das reservas locais. Os ganhos concluídos e previstos são separados, os meses usam a entrada da reserva no fuso de Recife e não existe repasse financeiro real.
 
 Uma versão comercial exigiria um escopo separado: pesquisa com usuários e acessibilidade em aparelhos reais, validação da autorização dos espaços, autenticação e permissões auditáveis, sincronização e concorrência entre dispositivos, proteção e ciclo de vida dos dados, moderação e suporte, observabilidade, testes de carga e distribuição assinada. Qualquer integração financeira demandaria definição de responsabilidades e um provedor apropriado; não faz parte deste repositório.
+
