@@ -11,6 +11,7 @@ import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { Button, Empty, Icon, Screen, Txt } from './src/ui/components';
 import { colors } from './src/ui/theme';
 import { supabase } from './src/lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 type Tab = 'home' | 'bookings' | 'favorites' | 'profile' | 'garages' | 'earnings';
 type Route = { name: 'garage'; id: string } | { name: 'reserve'; id: string } | { name: 'booking'; id: string; justBooked?: boolean } | { name: 'edit'; id?: string };
@@ -54,17 +55,37 @@ function Navigation() {
   return <SafeAreaView edges={route ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']} style={[styles.root, { backgroundColor: dark ? colors.primary : colors.background }]}><StatusBar style={dark ? 'light' : 'dark'} /><View style={styles.flex} key={route ? `${route.name}-${route.id ?? 'new'}` : `${state.role}-${tab}`}>{content}</View>{!route && <View style={[styles.tabs, { paddingBottom: Math.max(7, insets.bottom) }]} accessibilityRole="tablist">{(state.role === 'owner' ? ownerTabs : driverTabs).map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.title} accessibilityState={{ selected: tab === item.id }} onPress={() => setTab(item.id)} style={styles.tab}><View style={[styles.tabIcon, tab === item.id && { backgroundColor: colors.orangeLight }]}><Icon name={item.icon} size={20} color={tab === item.id ? colors.primary : colors.muted} /></View><Txt variant="small" color={tab === item.id ? colors.primary : colors.muted} style={{ fontWeight: tab === item.id ? '700' : '500', fontSize: 11 }}>{item.title}</Txt></Pressable>)}</View>}</SafeAreaView>;
 }
 function Root() {
-  const { state, loading, error, reload, restore } = useApp();
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const { state, loading, error, reload, restore, dispatch } = useApp();
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [initializedUser, setInitializedUser] = useState<string | null>(null);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAuthenticated(!!session?.user);
+      if (!session?.user) setInitializedUser(null);
+      setUser(session?.user ?? null);
     });
     return () => subscription.unsubscribe();
   }, []);
-  if (loading || authenticated === null) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
+  useEffect(() => {
+    if (!user || !state) return;
+    if (initializedUser === user.id) return;
+    let active = true;
+    const profile = state.role === 'driver' ? state.profile : state.ownerProfile;
+    const name = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+    const email = user.email ?? '';
+    const update = name.length < 2 || (profile.name === name && profile.email === email)
+      ? Promise.resolve()
+      : dispatch({ type: 'profile', profile: { ...profile, name, email } });
+    void update
+      .then(() => { if (active) setInitializedUser(user.id); })
+      .catch(() => { if (active) setProfileError('Não foi possível atualizar seu perfil neste aparelho.'); });
+    return () => { active = false; };
+  }, [user, state, dispatch, initializedUser]);
+  const needsProfileUpdate = !!user && !!state && initializedUser !== user.id;
+  if (profileError) return <SafeAreaView style={styles.root}><Screen><Empty icon="alert-circle" title="Não foi possível atualizar o perfil" description={profileError} /><Button title="Tentar novamente" onPress={() => { setProfileError(null); reload(); }} /></Screen></SafeAreaView>;
+  if (loading || user === undefined || needsProfileUpdate) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
   if (error || !state) return <SafeAreaView style={styles.root}><Screen><Empty icon="alert-circle" title="Seus dados precisam de atenção" description={error ?? 'Não foi possível carregar a demonstração.'} /><Button title="Tentar novamente" onPress={reload} /><Button title="Restaurar demonstração" variant="danger" onPress={() => Alert.alert('Restaurar seus dados?', 'Os dados atuais serão substituídos pelos dados de demonstração. Uma cópia de dados corrompidos, quando encontrada, é preservada pelo serviço local.', [{ text: 'Manter', style: 'cancel' }, { text: 'Restaurar', style: 'destructive', onPress: () => { void restore().catch(reason => Alert.alert('Erro ao restaurar', reason.message)); } }])} /></Screen></SafeAreaView>;
-  return authenticated && state.onboarded ? <Navigation /> : <SafeAreaView style={styles.root}><WelcomeScreen /></SafeAreaView>;
+  return user && state.onboarded ? <Navigation /> : <SafeAreaView style={styles.root}><WelcomeScreen /></SafeAreaView>;
 }
 export default function App() { return <SafeAreaProvider><StatusBar style="dark" /><AppProvider><Root /></AppProvider></SafeAreaProvider>; }
 const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background }, flex: { flex: 1 }, loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 15 }, tabs: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingTop: 8, paddingBottom: 7 }, tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3 }, tabIcon: { minWidth: 46, height: 30, borderRadius: 12, alignItems: 'center', justifyContent: 'center' } });
