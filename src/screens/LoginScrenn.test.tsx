@@ -42,6 +42,7 @@ it('toggles password visibility and enters the demo with valid fields', async ()
 
   await act(async () => { fireEvent.press(screen.getByTestId('login-submit')); });
   await waitFor(() => expect(onLogin).toHaveBeenCalledTimes(1));
+  expect(onLogin).toHaveBeenCalledWith({ name: 'Pessoa Exemplo', email: 'pessoa@exemplo.com' });
 });
 
 it('opens account creation and explains password recovery', () => {
