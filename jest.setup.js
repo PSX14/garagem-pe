@@ -15,7 +15,7 @@ jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
     auth: {
       getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-      signInWithPassword: jest.fn().mockResolvedValue({ error: null }),
+      signInWithPassword: jest.fn().mockResolvedValue({ data: { user: { email: 'pessoa@exemplo.com', user_metadata: { full_name: 'Pessoa Exemplo' } } }, error: null }),
       signUp: jest.fn().mockResolvedValue({ error: null }),
     },
     from: jest.fn(),
