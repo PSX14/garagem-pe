@@ -3,6 +3,7 @@ node_modules/
 work/
 coverage/
 outputs/android-bundle/
+outputs/*.apk
 *.log
 .DS_Store
 .env
@@ -17,3 +18,4 @@ credentials.json
 .codex/
 .agents/
 outputs/checkpoint-1/Email-Professor-Checkpoint-1.txt
+
