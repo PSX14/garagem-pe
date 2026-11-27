@@ -47,7 +47,7 @@ No Android físico:
 1. Abra o Expo Go compatível com SDK 58.
 2. Mantenha computador e aparelho na mesma rede.
 3. Use a leitura de QR Code do Expo Go para abrir o endereço mostrado pelo terminal.
-4. Aguarde o carregamento e escolha o modo demonstração ou **Já tenho uma conta · Entrar**. No login há acesso ao cadastro.
+4. Aguarde o carregamento e escolha **Criar conta** ou **Já tenho uma conta · Entrar**. O aplicativo exige uma conta para acessar os fluxos.
 
 Mantenha o terminal do Expo aberto enquanto usa a versão de desenvolvimento. O cadastro e login requerem as variáveis públicas do Supabase configuradas no `.env` e conexão com a internet.
 
