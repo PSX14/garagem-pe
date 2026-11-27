@@ -2,11 +2,21 @@ import React, { useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { BrandLogo, Button, Field, GarageArt, Icon, Screen, Txt } from '../ui/components';
 import { colors } from '../ui/theme';
-import { supabase } from '../lib/supabase';
+import {supabase} from '../lib/supabase';
 
 type CadastroScreenProps = { onBack: () => void };
 type FormField = 'name' | 'email' | 'phone' | 'password' | 'confirmation';
 type FormErrors = Partial<Record<FormField, string>>;
+
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits ? `(${digits}` : '';
+  const ddd = digits.slice(0, 2);
+  const number = digits.slice(2);
+  if (number.length <= 4) return `(${ddd}) ${number}`;
+  const split = number.length > 8 ? 5 : 4;
+  return `(${ddd}) ${number.slice(0, split)}-${number.slice(split)}`;
+}
 
 type PasswordFieldProps = {
 	label: string;
@@ -49,8 +59,8 @@ async function submit() {
 
   const nextErrors: FormErrors = {};
 
-  if (!normalizedName) {
-    nextErrors.name = 'Informe seu nome.';
+  if (normalizedName.split(/\s+/).filter(Boolean).length < 2) {
+    nextErrors.name = 'Informe seu nome e sobrenome.';
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -61,8 +71,8 @@ async function submit() {
     nextErrors.phone = 'Informe um telefone com DDD.';
   }
 
-  if (password.length < 8) {
-    nextErrors.password = 'A senha deve ter pelo menos 8 caracteres.';
+  if (password.length < 8 || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^\p{L}\p{N}\s]/u.test(password)) {
+    nextErrors.password = 'Use pelo menos 8 caracteres, uma letra maiúscula, um número e um caractere especial.';
   }
 
   if (!confirmation) {
@@ -130,13 +140,15 @@ async function submit() {
 		<GarageArt theme="blue" compact />
 		<View style={{ gap: 7 }}><Txt variant="title" style={{ fontSize: 30, lineHeight: 37 }}>Crie sua conta.</Txt><Txt color={colors.muted}>Preencha seus dados para começar.</Txt></View>
 		<View style={{ gap: 16 }}>
-			<Field label="Nome" value={name} onChangeText={value => { setName(value); setErrors(current => ({ ...current, name: undefined })); }} error={errors.name} placeholder="Seu nome completo" autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="next" />
+			<Field label="Nome e sobrenome" value={name} onChangeText={value => { setName(value); setErrors(current => ({ ...current, name: undefined })); }} error={errors.name} placeholder="Seu nome completo" autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="next" />
 			<Field label="E-mail" value={email} onChangeText={value => { setEmail(value); setErrors(current => ({ ...current, email: undefined })); }} error={errors.email} placeholder="voce@exemplo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoCorrect={false} returnKeyType="next" />
-			<Field label="Telefone" value={phone} onChangeText={value => { setPhone(value); setErrors(current => ({ ...current, phone: undefined })); }} error={errors.phone} placeholder="(81) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} returnKeyType="next" />
+			<Field label="Telefone" value={phone} onChangeText={value => { setPhone(formatPhone(value)); setErrors(current => ({ ...current, phone: undefined })); }} error={errors.phone} placeholder="(81) 99999-9999" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={15} returnKeyType="next" />
 			<PasswordField label="Senha" value={password} visible={passwordVisible} error={errors.password} onChangeText={value => { setPassword(value); setErrors(current => ({ ...current, password: undefined })); }} onToggleVisibility={() => setPasswordVisible(value => !value)} />
+			<Txt variant="small" color={colors.muted}>A senha deve ter pelo menos 8 caracteres, uma letra maiúscula, um número e um caractere especial.</Txt>
 			<PasswordField label="Confirmar senha" value={confirmation} visible={confirmationVisible} error={errors.confirmation} onChangeText={value => { setConfirmation(value); setErrors(current => ({ ...current, confirmation: undefined })); }} onToggleVisibility={() => setConfirmationVisible(value => !value)} onSubmitEditing={() => { void submit(); }} />
 			<Button title={loading ? 'Criando uma conta' : 'Criar conta'} icon="user-plus" onPress={submit} testID="create-account-submit" disabled={loading} />
 		</View>
+		{/* <Notice>Protótipo acadêmico: não há criação de conta nem envio ou armazenamento desses dados.</Notice> */}
 	</Screen>;
 }
 
@@ -146,3 +158,4 @@ const styles = StyleSheet.create({
 	passwordInput: { flex: 1, minWidth: 0, paddingHorizontal: 15, paddingVertical: 14, fontSize: 16, color: colors.ink },
 	visibilityButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });
+
