@@ -5,7 +5,7 @@ import type { AppState, BookingInput, Garage, GarageInput, SearchFilters } from 
 const now = '2030-09-04T12:00:00.000Z';
 const startAt = '2030-09-04T14:00:00.000Z';
 const baseInput: BookingInput = { garageId: 'boa-viagem', startAt, hours: 2, plate: 'abc-1234', vehicle: 'Onix branco' };
-const garageInput: GarageInput = { ...createInitialState(new Date(now)).garages[0]!, name: 'Minha garagem', address: 'Rua Fictícia, 123', description: 'Uma garagem privada coberta perto da praia.', pricePerHour: 1250, capacity: 2, amenities: ['covered'] };
+const garageInput: GarageInput = { ...createInitialState(new Date(now)).garages[0]!, name: 'Minha garagem', address: 'Rua Fictícia, 123', description: 'Uma garagem privada coberta perto da praia.', pricePerHour: 1250, capacity: 2, amenities: ['covered'], photos: ['file:///documents/1.jpg', 'file:///documents/2.jpg', 'file:///documents/3.jpg'] };
 beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date(now)); });
 afterEach(() => { jest.useRealTimers(); });
 function initial(capacity = 1): AppState {
@@ -201,6 +201,8 @@ describe('owner listing validation and protected reservations', () => {
     const photos = Array.from({ length: 5 }, (_, index) => `file:///documents/photo-${index}.jpg`);
     expect(validateGarage({ ...garageInput, photos }).photos).toEqual(photos);
     expect(() => validateGarage({ ...garageInput, photos: [...photos, 'file:///documents/photo-6.jpg'] })).toThrow('até 5');
+    expect(() => validateGarage({ ...garageInput, photos: photos.slice(0, 2) })).toThrow('pelo menos 3');
+    expect(() => validateGarage({ ...garageInput, photos: [photos[0]!, photos[0]!, photos[1]!] })).toThrow('pelo menos 3');
   });
   it.each([
     [{ capacity: 1.5 }, 'capacidade'], [{ pricePerHour: 50 }, 'preço'], [{ address: '' }, 'endereço'], [{ description: 'curta' }, 'descrição'], [{ authorized: false }, 'autorização'],
@@ -334,3 +336,4 @@ describe('profiles, vehicles, reviews and reset', () => {
     expect(transition(favorite, { type: 'reset' })).toEqual(createInitialState());
   });
 });
+

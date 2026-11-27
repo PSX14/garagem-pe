@@ -55,7 +55,7 @@ export function validateAvailability(availability: Availability): Availability {
 export function validateCoordinates(coordinates: { latitude: number; longitude: number }): void {
   requireCondition(Number.isFinite(coordinates.latitude) && Math.abs(coordinates.latitude) <= 90 && Number.isFinite(coordinates.longitude) && Math.abs(coordinates.longitude) <= 180, 'Informe uma localização aproximada válida.');
 }
-export function validateGarage(input: GarageInput): GarageInput {
+export function validateGarage(input: GarageInput, options?: { allowLegacyPhotos?: boolean }): GarageInput {
   const name = input.name.trim();
   const neighborhood = input.neighborhood.trim();
   const address = input.address.trim();
@@ -73,6 +73,7 @@ export function validateGarage(input: GarageInput): GarageInput {
   requireCondition(Number.isFinite(input.width) && input.width >= 1 && input.width <= 30 && Number.isFinite(input.length) && input.length >= 1 && input.length <= 50, 'Informe largura e comprimento válidos em metros.');
   requireCondition(Array.isArray(input.vehicleTypes) && input.vehicleTypes.length > 0 && input.vehicleTypes.every((type) => type === 'car' || type === 'motorcycle'), 'Escolha pelo menos um tipo de veículo aceito.');
   requireCondition(Array.isArray(input.photos) && input.photos.length <= 5 && input.photos.every((uri) => typeof uri === 'string' && uri.startsWith('file:///')), 'Selecione até 5 fotografias armazenadas neste aparelho.');
+  requireCondition(options?.allowLegacyPhotos || new Set(input.photos).size >= 3, 'Adicione pelo menos 3 fotos diferentes da vaga.');
   const approximateAddress = input.approximateAddress.trim();
   const complement = input.complement.trim();
   const landmark = input.landmark.trim();
@@ -104,3 +105,4 @@ export function validatePreferences(preferences: Preferences): Preferences {
   requireCondition(typeof preferences.location.label === 'string' && preferences.location.label.trim().length >= 2 && preferences.location.label.length <= 180, 'Informe uma localização selecionada válida.');
   return { view: preferences.view, location: { ...preferences.location, label: preferences.location.label.trim() } };
 }
+

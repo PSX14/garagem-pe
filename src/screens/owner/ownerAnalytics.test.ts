@@ -47,7 +47,7 @@ test('next availability keeps exact opening minutes instead of losing narrow val
 });
 
 test('draft conversion preserves optional daily pricing, measurements and all private fields', () => {
-  const draft = { ...initialDraft(garage), pricePerHour: '15,25', pricePerDay: '', width: '2,8' };
+  const draft = { ...initialDraft(garage), photos: ['file:///1.jpg', 'file:///2.jpg', 'file:///3.jpg'], pricePerHour: '15,25', pricePerDay: '', width: '2,8' };
   expect(draftErrors(draft)).toEqual({});
   const input = draftInput(draft);
   expect(input).toMatchObject({ pricePerHour: 1525, pricePerDay: null, width: 2.8, authorized: true, address: garage.address, accessInstructions: garage.accessInstructions });
@@ -61,3 +61,4 @@ test('new listing requires the authorization declaration and meaningful field va
   expect(errors.landmark).toBeDefined();
   expect(draftErrors({ ...initialDraft(garage), width: '2m' }).width).toBeDefined();
 });
+

@@ -30,7 +30,7 @@ function isGarage(value: unknown): value is Garage {
   // Early v2 builds allowed six photos. Preserve those local files when loading;
   // the next listing edit must obey the five-photo limit from the supplied mockup.
   if (value.photos.length > 6 || value.photos.some((uri) => !uri.startsWith('file:///'))) return false;
-  try { validateGarage({ ...value, authorized: true, photos: value.photos.slice(0, 5) } as unknown as Garage); return true; } catch { return false; }
+  try { validateGarage({ ...value, authorized: true, photos: value.photos.slice(0, 5) } as unknown as Garage, { allowLegacyPhotos: true }); return true; } catch { return false; }
 }
 function isBooking(value: unknown, garageIds: string[]): value is Booking {
   if (!isRecord(value) || !nonempty(value, ['id', 'garageId', 'garageName', 'address', 'accessInstructions', 'driverId', 'driverName', 'plate', 'vehicle', 'code'])) return false;

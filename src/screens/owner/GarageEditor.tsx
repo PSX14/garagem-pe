@@ -9,7 +9,7 @@ import { CheckRow, LocationFields, PricingFields, StructureFields } from './Gara
 import { DraftErrors, draftErrors, draftInput, GarageDraft, initialDraft, stepFields, UpdateDraft } from './garageForm';
 import { DetailsSummary, PhotosSection, WizardProgress } from './GarageWizard';
 
-const DECLARATION = 'Declaro que sou responsável pela vaga e possuo autorização para disponibilizá-la.';
+const DECLARATION = 'Declaro ser responsável pela vaga e ter autorização do proprietário e, quando necessário, do condomínio para anunciá-la.';
 
 export function GarageEditor({ garageId, onBack }: { garageId?: string; onBack: () => void }) {
   const { state, dispatch } = useReadyApp();
@@ -137,3 +137,4 @@ export function GarageEditor({ garageId, onBack }: { garageId?: string; onBack: 
     <Txt variant="small" color={colors.muted} style={{ textAlign: 'center' }}>Protótipo acadêmico · dados fictícios</Txt>
   </Screen>;
 }
+

@@ -28,7 +28,7 @@ describe('local persistence', () => {
   it('roundtrips role, both profiles, garage edit, photo, favorites, vehicles, booking, reviews, filters and preferences', async () => {
     let state = transition(createInitialState(), { type: 'onboard', name: 'Maria · demonstração', role: 'owner' });
     state = transition(state, { type: 'favorite', garageId: 'boa-viagem' });
-    state = transition(state, { type: 'saveGarage', id: 'boa-viagem', input: { ...state.garages[0]!, name: 'Minha garagem editada', photos: ['file:///documents/garagem-pe/test.jpg'] } });
+    state = transition(state, { type: 'saveGarage', id: 'boa-viagem', input: { ...state.garages[0]!, name: 'Minha garagem editada', photos: ['file:///documents/garagem-pe/test.jpg', 'file:///documents/garagem-pe/test2.jpg', 'file:///documents/garagem-pe/test3.jpg'] } });
     state = transition(state, { type: 'role', role: 'driver' });
     state = transition(state, { type: 'book', id: 'persisted-booking', now: '2030-09-04T12:00:00Z', input: { garageId: 'boa-viagem', startAt: '2030-09-04T14:00:00Z', hours: 1.5, plate: 'ABC1D23', vehicle: 'Onix' } });
     state = transition(state, { type: 'filters', filters: { ...defaultFilters(), covered: true, maxPrice: 1500, query: 'Boa Viagem' } });
@@ -188,3 +188,4 @@ describe('version 1 migration', () => {
     await expect(loadState()).resolves.toEqual(state);
   });
 });
+

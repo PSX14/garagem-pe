@@ -57,6 +57,7 @@ export function draftErrors(draft: GarageDraft): DraftErrors {
   if (!draft.vehicleTypes.length) errors.vehicleTypes = 'Selecione pelo menos um tipo de veículo.';
   try { validateAvailability(draft.availability); } catch (error) { errors.availability = error instanceof Error ? error.message : 'Revise os dias e horários disponíveis.'; }
   if (draft.photos.length > 5) errors.photos = 'Mantenha até 5 fotos. Remova uma foto antes de continuar.';
+  else if (new Set(draft.photos).size < 3) errors.photos = 'Adicione pelo menos 3 fotos diferentes da vaga.';
   if (draft.rules.trim().length < 5) errors.rules = 'Descreva as regras de uso em pelo menos 5 caracteres.';
   if (draft.accessInstructions.trim().length < 5) errors.accessInstructions = 'Descreva o acesso em pelo menos 5 caracteres.';
   if (!draft.authorized) errors.authorized = 'Confirme sua responsabilidade e autorização para publicar.';
@@ -73,3 +74,4 @@ export const stepFields: (keyof GarageDraft)[][] = [
   ['photos', 'availability', 'pricePerHour', 'pricePerDay', 'rules'],
   ['accessInstructions', 'authorized'],
 ];
+

@@ -13,7 +13,7 @@ export async function pickGaragePhotos(existingCount: number): Promise<string[]>
   const remaining = MAX_PHOTOS - existingCount;
   if (remaining <= 0) throw new Error('Você pode adicionar até 5 fotos por vaga. Remova uma foto para adicionar outra.');
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) throw new Error('O acesso às fotos foi negado. Permita o acesso nas configurações do Android ou continue com a ilustração da vaga.');
+  if (!permission.granted) throw new Error('O acesso às fotos foi negado. Permita o acesso nas configurações do Android para adicionar as fotos obrigatórias.');
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: remaining, quality: 0.8,
   }).catch(() => { throw new Error('Não foi possível abrir a galeria. Tente novamente ou continue com a ilustração da vaga.'); });
@@ -44,3 +44,4 @@ export async function removeGaragePhotos(uris: readonly string[]): Promise<void>
     FileSystem.deleteAsync(uri, { idempotent: true }),
   ));
 }
+
