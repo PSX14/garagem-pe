@@ -15,7 +15,7 @@ const manifest = json('package.json');
 const lock = json('package-lock.json');
 const config = json('app.json').expo;
 const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
-const forbiddenPackages = /^(?:(?:react-dom|react-native-web|react-native-webview|next|vite|vue|angular|ionic|electron|firebase|supabase|express|fastify|koa|hono|mongoose|prisma|pg|mysql2|sequelize|stripe|mercadopago|pagarme)(?:$|\/)|(?:@vitejs|@vue|@angular|@ionic|@firebase|@react-native-firebase|@supabase|@nestjs|@prisma|@stripe|@stripe-react-native|@paypal)\/)/;
+const forbiddenPackages = /^(?:(?:react-dom|react-native-web|react-native-webview|next|vite|vue|angular|ionic|electron|firebase|supabase|express|fastify|koa|hono|mongoose|prisma|pg|mysql2|sequelize|stripe|mercadopago|pagarme)(?:$|\/)|(?:@vitejs|@vue|@angular|@ionic|@firebase|@react-native-firebase|@nestjs|@prisma|@stripe|@stripe-react-native|@paypal)\/|@supabase\/(?!supabase-js(?:$|\/)))/;
 for (const name of Object.keys(dependencies)) check(!forbiddenPackages.test(name), `Dependência direta fora do escopo mobile/local: ${name}`);
 for (const name of ['expo', 'react', 'react-native', 'typescript', '@react-native-async-storage/async-storage', 'expo-file-system']) check(Boolean(dependencies[name]), `Dependência essencial ausente: ${name}`);
 check(lock.lockfileVersion >= 2 && Boolean(lock.packages?.['']), 'package-lock.json precisa de inventário reproduzível de pacotes.');
@@ -65,7 +65,7 @@ for (const filename of applicationFiles) {
   function dependency(node, specifier) {
     imported.add(specifier);
     if (forbiddenPackages.test(specifier) || /^(?:node:|fs$|http$|https$|net$|tls$|child_process$)/.test(specifier)) report(node, `Import fora do escopo React Native/local: ${specifier}`);
-    if (specifier === '@react-native-async-storage/async-storage' && file !== 'src/state/persistence.ts') report(node, 'AsyncStorage deve ser acessado pelo serviço central de persistência.');
+    if (specifier === '@react-native-async-storage/async-storage' && !['src/state/persistence.ts', 'src/state/accountStorage.ts', 'src/lib/supabase.ts'].includes(file)) report(node, 'AsyncStorage deve ser acessado pelos serviços de persistência ou sessão.');
     if (/\.(?:css|scss|sass|less|html?)$/.test(specifier)) report(node, `Import web proibido: ${specifier}`);
   }
   function visit(node) {
@@ -117,7 +117,7 @@ try {
   const neighborhoods = new Set(['Boa Viagem', 'Recife Antigo', 'Ilha do Leite', 'Derby', 'Madalena', 'Casa Forte', 'Graças', 'Várzea']);
   check(state.garages.every(garage => neighborhoods.has(garage.neighborhood)) && new Set(state.garages.map(garage => garage.neighborhood)).size >= 6, 'Distribua as vagas demonstrativas pelos bairros previstos, sem catálogo concentrado em uma região.');
   for (const garage of state.garages) {
-    domain.validateGarage(garage);
+    domain.validateGarage(garage, { allowLegacyPhotos: true });
     check(garage.latitude > -8.6 && garage.latitude < -7.5 && garage.longitude > -35.4 && garage.longitude < -34.6, `Coordenadas demonstrativas fora da área Recife/RMR: ${garage.id}`);
     check(/fict[ií]ci[oa]/i.test(garage.address), `Endereço demonstrativo precisa estar identificado como fictício: ${garage.id}`);
   }
@@ -134,6 +134,7 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log(`Projeto aprovado: ${checks} verificações estruturais, ${applicationFiles.length} arquivos de aplicativo e catálogo demonstrativo íntegro.`);
-  console.log('Escopo: React Native/Expo/TypeScript, ausência de frontend web/backend/pagamentos, strict, lockfile, persistência central e seeds.');
+  console.log('Escopo: React Native/Expo/TypeScript, sem frontend web/backend próprio/pagamentos reais, com Supabase autorizado, strict, lockfile e seeds.');
   console.log('Este comando não substitui typecheck, lint, testes, Expo Doctor, bundle nem execução Android.');
 }
+
