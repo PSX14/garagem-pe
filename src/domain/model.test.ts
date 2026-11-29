@@ -17,6 +17,16 @@ function owner(state: AppState): AppState { return transition(state, { type: 'ro
 function filtered(filters: Partial<SearchFilters>, state = initial()): Garage[] { return filterGarages({ ...state, filters: { ...defaultFilters(), ...filters } }, new Date(now)); }
 
 describe('demonstration, centavos and codes', () => {
+  it('aplica o nome da conta aos dois modos e às vagas próprias sem alterar reservas antigas', () => {
+    const original = createInitialState();
+    const updated = transition(original, { type: 'accountProfile', name: 'Gabriel Santos', email: 'gabriel@example.com' });
+    expect(updated.profile.name).toBe('Gabriel Santos');
+    expect(updated.ownerProfile.name).toBe('Gabriel Santos');
+    expect(updated.profile.email).toBe('gabriel@example.com');
+    expect(updated.ownerProfile.email).toBe('gabriel@example.com');
+    expect(updated.garages.filter(garage => garage.ownerId === 'local').every(garage => garage.ownerName === 'Gabriel Santos')).toBe(true);
+    expect(updated.bookings).toEqual(original.bookings);
+  });
   it('creates independent v2 seeds with eight required neighborhoods, profiles, vehicles and all statuses', () => {
     const state = createInitialState();
     expect(state.version).toBe(2);
@@ -336,4 +346,3 @@ describe('profiles, vehicles, reviews and reset', () => {
     expect(transition(favorite, { type: 'reset' })).toEqual(createInitialState());
   });
 });
-

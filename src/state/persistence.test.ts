@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createInitialState, defaultFilters, transition } from '../domain/model';
-import { BACKUP_KEY, isAppState, LEGACY_KEY, loadState, migrateLegacyState, persistState, STORAGE_KEY } from './persistence';
+import { BACKUP_KEY, backupBeforeRemoteRestore, isAppState, LEGACY_KEY, loadLatestReconciliationBackup, loadState, migrateLegacyState, persistState, RECONCILIATION_BACKUP_PREFIX, STORAGE_KEY } from './persistence';
 import type { AppState } from '../domain/types';
 
 beforeEach(async () => {
@@ -16,6 +16,19 @@ function legacyFixture() {
 }
 
 describe('local persistence', () => {
+  it('preserva backups separados mesmo quando criados no mesmo instante', async () => {
+    const first = createInitialState();
+    const second = createInitialState();
+    second.profile.name = 'Outra pessoa';
+    await backupBeforeRemoteRestore(first, 'conta-1');
+    await backupBeforeRemoteRestore(second, 'conta-1');
+    const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(RECONCILIATION_BACKUP_PREFIX));
+    expect(keys).toHaveLength(2);
+    expect(JSON.parse((await AsyncStorage.getItem(keys[0]!))!)).toEqual(first);
+    expect(JSON.parse((await AsyncStorage.getItem(keys[1]!))!)).toEqual(second);
+    expect(await loadLatestReconciliationBackup('conta-1')).toEqual(second);
+    expect(await loadLatestReconciliationBackup('conta-2')).toBeNull();
+  });
   it('returns complete initial state only when no current or legacy data exists', async () => {
     const initial = createInitialState();
     await expect(loadState()).resolves.toEqual(initial);
@@ -188,4 +201,3 @@ describe('version 1 migration', () => {
     await expect(loadState()).resolves.toEqual(state);
   });
 });
-

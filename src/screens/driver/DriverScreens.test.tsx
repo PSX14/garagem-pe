@@ -23,7 +23,7 @@ const dispatch = jest.fn<(action: Action) => Promise<void>>().mockResolvedValue(
 beforeAll(async () => { await Feather.loadFont(); });
 beforeEach(() => {
   state = createInitialState(now); dispatch.mockClear(); jest.mocked(GarageMap).mockClear();
-  mockUseApp.mockImplementation(() => ({ state, dispatch, loading: false, error: null, reload: jest.fn(), restore: async () => undefined }));
+  mockUseApp.mockImplementation(() => ({ state, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: async () => undefined }));
 });
 
 it('shows only the approximate address before reservation', () => {
@@ -172,4 +172,9 @@ it('round-trips Recife wall-clock picker fields across UTC date boundaries', () 
   expect(fields.getDate()).toBe(9); expect(fields.getHours()).toBe(22); expect(fields.getMinutes()).toBe(30);
   expect(fromRecifePickerDate(fields).toISOString()).toBe(instant.toISOString());
 });
+
+
+
+
+
 

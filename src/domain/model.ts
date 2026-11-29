@@ -28,6 +28,11 @@ export function transition(state: AppState, action: Action): AppState {
       const profile = validatedProfile(action.profile);
       return state.role === 'driver' ? { ...state, profile } : { ...state, ownerProfile: profile, garages: state.garages.map((garage) => garage.ownerId === 'local' ? { ...garage, ownerName: profile.name } : garage) };
     }
+    case 'accountProfile': {
+      const profile = validatedProfile({ ...state.profile, name: action.name, email: action.email });
+      const ownerProfile = validatedProfile({ ...state.ownerProfile, name: action.name, email: action.email });
+      return { ...state, profile, ownerProfile, garages: state.garages.map(garage => garage.ownerId === 'local' ? { ...garage, ownerName: ownerProfile.name } : garage) };
+    }
     case 'favorite':
       requireCondition(state.garages.some((garage) => garage.id === action.garageId), 'Garagem não encontrada.');
       return { ...state, favorites: state.favorites.includes(action.garageId) ? state.favorites.filter((id) => id !== action.garageId) : [...state.favorites, action.garageId] };
@@ -137,4 +142,3 @@ export function transition(state: AppState, action: Action): AppState {
     case 'reset': return createInitialState();
   }
 }
-

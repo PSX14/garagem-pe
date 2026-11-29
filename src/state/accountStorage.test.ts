@@ -1,0 +1,56 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
+import { createInitialState } from '../domain/model';
+import { STORAGE_KEY } from './persistence';
+import { importLegacyState, loadAccountState, loadLegacyCandidate, persistAccountState } from './accountStorage';
+
+beforeEach(async () => { await AsyncStorage.clear(); });
+afterEach(() => { jest.restoreAllMocks(); });
+
+test('preserva os dados antigos sem associá-los automaticamente a nenhuma conta', async () => {
+  const state = createInitialState();
+  state.profile.email = 'gabriel@example.com';
+  const original = JSON.stringify(state);
+  await AsyncStorage.setItem(STORAGE_KEY, original);
+  expect(await loadAccountState('outra-conta')).toBeNull();
+  expect(await loadAccountState('conta-gabriel')).toBeNull();
+  expect(await loadLegacyCandidate()).toEqual(state);
+  expect(await AsyncStorage.getItem(STORAGE_KEY)).toBe(original);
+});
+
+test('importação confirmada preserva o original e não substitui dados existentes', async () => {
+  const legacy = createInitialState();
+  legacy.profile.name = 'Gabriel Santos';
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
+  await importLegacyState('conta');
+  expect(await loadAccountState('conta')).toEqual(legacy);
+  expect(await AsyncStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(legacy));
+  await expect(importLegacyState('conta')).rejects.toThrow('já possui dados');
+});
+
+test('mantém estados separados entre contas', async () => {
+  const first = createInitialState();
+  const second = createInitialState();
+  first.profile.name = 'Gabriel Santos';
+  second.profile.name = 'Hirla Andrade';
+  await persistAccountState('primeira', first);
+  await persistAccountState('segunda', second);
+  expect((await loadAccountState('primeira'))?.profile.name).toBe('Gabriel Santos');
+  expect((await loadAccountState('segunda'))?.profile.name).toBe('Hirla Andrade');
+});
+
+test('não substitui dados inválidos de uma conta', async () => {
+  const key = '@garagem-pe/account/v1/conta';
+  await AsyncStorage.setItem(key, '{inválido');
+  await expect(loadAccountState('conta')).rejects.toThrow('Nenhum dado foi apagado');
+  await expect(importLegacyState('conta')).rejects.toThrow('já possui dados');
+  expect(await AsyncStorage.getItem(key)).toBe('{inválido');
+});
+
+test('falha ao importar não remove os dados antigos', async () => {
+  const original = JSON.stringify(createInitialState());
+  await AsyncStorage.setItem(STORAGE_KEY, original);
+  jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('Armazenamento cheio'));
+  await expect(importLegacyState('conta')).rejects.toThrow('Armazenamento cheio');
+  expect(await AsyncStorage.getItem(STORAGE_KEY)).toBe(original);
+});

@@ -42,6 +42,7 @@ export type Action =
   | { type: 'onboard'; name: string; role: Role }
   | { type: 'role'; role: Role }
   | { type: 'profile'; profile: Profile }
+  | { type: 'accountProfile'; name: string; email: string }
   | { type: 'favorite'; garageId: string }
   | { type: 'book'; input: BookingInput; now: string; id: string }
   | { type: 'bookingStatus'; id: string; status: BookingStatus; now: string }
@@ -53,4 +54,3 @@ export type Action =
   | { type: 'deleteVehicle'; id: string }
   | { type: 'review'; review: Review }
   | { type: 'reset' };
-

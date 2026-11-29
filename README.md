@@ -117,9 +117,11 @@ Pix, cartão e dinheiro são **rótulos de simulação**. O aplicativo não soli
 
 O primeiro uso cria oito anúncios fictícios em Boa Viagem, Recife Antigo, Ilha do Leite, Derby, Madalena, Casa Forte, Graças e Várzea. Há perfis demonstrativos de motorista e proprietário, dois veículos, reservas em diferentes situações e uma vaga do proprietário local. Pessoas, placas, endereços e experiências são demonstrativos; não se deve dirigir aos pontos exibidos como se fossem vagas reais.
 
-`src/state/persistence.ts` centraliza AsyncStorage. O estado versão 2 inclui perfis, modo, vagas, veículos, reservas, avaliações, favoritos, filtros e preferências. O provider serializa as alterações e confirma o sucesso depois de persistir. Os dados iniciais não são recriados a cada abertura.
+O estado versão 2 inclui perfis, modo, vagas, veículos, reservas, avaliações, favoritos, filtros e preferências. `src/state/accountStorage.ts` separa os dados locais por conta; `src/state/persistence.ts` valida o estado e guarda cópias de segurança. O provider serializa as alterações e confirma o sucesso depois de persistir. Os dados iniciais não são recriados a cada abertura.
 
-Há validação do conteúdo lido, migração da versão inicial e recuperação de falhas. Dados corrompidos geram uma mensagem e têm uma cópia local preservada quando possível; a restauração requer ação explícita. A migração mantém anúncios antigos do proprietário pausados até confirmar a autorização que não existia no formato anterior.
+Os dados de versões anteriores permanecem na chave local antiga. Em **Perfil → Importar dados da versão anterior**, a pessoa deve confirmar que esses dados pertencem à conta; o estado atual é guardado antes da importação e a sincronização fica pausada. A importação não apaga a chave antiga. O arquivo local da conta é validado ao carregar; se estiver inválido, o aplicativo avisa e não o substitui silenciosamente.
+
+Ao detectar diferenças entre a cópia do aparelho e a cópia remota, o aplicativo pausa a sincronização. A pessoa pode recarregar e comparar, escolher a cópia da conta ou enviar a cópia do aparelho após confirmação. Antes de substituir uma cópia, o aplicativo guarda a outra localmente; em **Perfil → Recuperar última cópia local** é possível recuperar o backup mais recente associado à conta neste aparelho. As fotos referenciadas pela cópia de outro aparelho podem não estar disponíveis. As verificações automáticas cobrem esses caminhos; a sincronização concorrente real e a recuperação em diferentes aparelhos ainda precisam de teste no Expo Go.
 
 Em **Perfil → Restaurar dados demonstrativos**, a confirmação substitui os dados atuais pelos dados fictícios iniciais. Reservas, anúncios, avaliações, veículos e preferências alterados deixam de fazer parte da demonstração restaurada.
 
@@ -164,12 +166,14 @@ src/
     validation.ts               Validações tipadas
   state/
     AppProvider.tsx             Context e fila de alterações persistidas
-    persistence.ts              AsyncStorage, versionamento e migração
+    accountStorage.ts           Dados locais separados por conta e importação antiga
+    persistence.ts              Validação do estado e cópias locais de segurança
+    remoteState.ts              Sincronização por conta e revisão condicional
   services/
     location.ts                 Localização opcional e bairros manuais
     photos.ts                   Seleção, cópia e limpeza de fotos locais
   screens/
-    WelcomeScreen.tsx           Apresentação e entrada demonstrativa
+    WelcomeScreen.tsx           Apresentação e entrada por conta
     ProfileScreen.tsx           Perfis, modos, veículos e restauração
     driver/                     Explorar, mapa, detalhes e reservas
     owner/                      Painel, cadastro, vagas, reservas e ganhos
@@ -224,11 +228,10 @@ Os testes cobrem preço/duração, comissão/líquido, conflitos, disponibilidad
 
 ## Limitações e evolução
 
-Este protótipo mantém dados no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização remota pode falhar sem impedir a operação local e não há resolução de conflitos entre aparelhos. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
+Este protótipo mantém dados por conta no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização pode ser pausada após falha ou conflito; a resolução exige escolha explícita e ainda precisa ser validada com sessões reais. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
 
 O armazenamento acadêmico não substitui proteção de dados e controle de acesso de um produto comercial. Use informações fictícias. Desinstalar ou limpar os dados do ambiente Expo Go pode remover cadastros e fotos locais. A orientação principal é retrato e o alvo de validação é Android; a presença de iOS no manifesto não representa uma validação em iPhone.
 
 O painel financeiro e a ocupação são simulações calculadas a partir das reservas locais. Os ganhos concluídos e previstos são separados, os meses usam a entrada da reserva no fuso de Recife e não existe repasse financeiro real.
 
 Uma versão comercial exigiria um escopo separado: pesquisa com usuários e acessibilidade em aparelhos reais, validação da autorização dos espaços, autenticação e permissões auditáveis, sincronização e concorrência entre dispositivos, proteção e ciclo de vida dos dados, moderação e suporte, observabilidade, testes de carga e distribuição assinada. Qualquer integração financeira demandaria definição de responsabilidades e um provedor apropriado; não faz parte deste repositório.
-

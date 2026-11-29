@@ -15,7 +15,7 @@ previousYear.setFullYear(previousYear.getFullYear() - 1);
 const state = { ...createInitialState(previousYear), role: 'owner' as const };
 
 beforeEach(() => {
-  jest.mocked(useReadyApp).mockReturnValue({ state, dispatch: jest.fn<() => Promise<void>>(), loading: false, error: null, reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
+  jest.mocked(useReadyApp).mockReturnValue({ state, dispatch: jest.fn<() => Promise<void>>(), loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
 });
 
 test('owner reservation status filters really change the visible bookings and empty state', async () => {
@@ -51,7 +51,7 @@ test('selecting an older earnings month updates the chart period and open/comple
 test('rapid activation taps cannot enqueue two toggles and end with the listing paused again', async () => {
   let resolveSave: (() => void) | undefined;
   const dispatch = jest.fn<() => Promise<void>>().mockImplementation(() => new Promise(resolve => { resolveSave = resolve; }));
-  jest.mocked(useReadyApp).mockReturnValue({ state: { ...state, garages: state.garages.map(garage => ({ ...garage, active: false })) }, dispatch, loading: false, error: null, reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
+  jest.mocked(useReadyApp).mockReturnValue({ state: { ...state, garages: state.garages.map(garage => ({ ...garage, active: false })) }, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
   const screen = render(<OwnerGarages onEdit={jest.fn()} />);
   await act(async () => undefined);
   const activate = screen.getByLabelText('Ativar anúncio');
@@ -59,3 +59,9 @@ test('rapid activation taps cannot enqueue two toggles and end with the listing 
   expect(dispatch).toHaveBeenCalledTimes(1);
   await act(async () => { resolveSave?.(); });
 });
+
+
+
+
+
+
