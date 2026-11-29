@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createInitialState } from '../domain/model';
 import { AppProvider, useApp } from './AppProvider';
 import { backupBeforeRemoteRestore, loadLatestReconciliationBackup } from './persistence';
-import { loadAccountState, loadLegacyCandidate, persistAccountState } from './accountStorage';
+import { loadAccountState, loadLegacyCandidate, persistAccountState, resetAccountState } from './accountStorage';
 import { getRemoteUserId, loadRemoteState, saveRemoteState } from './remoteState';
 
 jest.mock('./persistence', () => ({ backupBeforeRemoteRestore: jest.fn(), loadLatestReconciliationBackup: jest.fn() }));
-jest.mock('./accountStorage', () => ({ loadAccountState: jest.fn(), loadLegacyCandidate: jest.fn(), persistAccountState: jest.fn() }));
+jest.mock('./accountStorage', () => ({ loadAccountState: jest.fn(), loadLegacyCandidate: jest.fn(), persistAccountState: jest.fn(), resetAccountState: jest.fn() }));
 jest.mock('./remoteState', () => ({ getRemoteUserId: jest.fn(), loadRemoteState: jest.fn(), saveRemoteState: jest.fn() }));
 const mockedLoad = jest.mocked(loadAccountState);
 const mockedPersist = jest.mocked(persistAccountState);
@@ -28,6 +28,7 @@ beforeEach(() => {
   mockedLoad.mockResolvedValue({ ...createInitialState(), onboarded: true });
   jest.mocked(loadLegacyCandidate).mockResolvedValue(null);
   mockedPersist.mockResolvedValue(undefined);
+  jest.mocked(resetAccountState).mockResolvedValue(undefined);
   jest.mocked(backupBeforeRemoteRestore).mockResolvedValue(undefined);
   jest.mocked(loadLatestReconciliationBackup).mockResolvedValue(null);
   jest.mocked(getRemoteUserId).mockResolvedValue('account-1');
@@ -111,6 +112,7 @@ describe('Transações do estado local', () => {
     await setup();
     jest.mocked(saveRemoteState).mockClear();
     await act(async () => { await app.restore(); });
+    expect(resetAccountState).toHaveBeenCalledWith('account-1', expect.anything());
     expect(saveRemoteState).not.toHaveBeenCalled();
     await act(async () => { await app.dispatch({ type: 'role', role: 'owner' }); });
     expect(saveRemoteState).not.toHaveBeenCalled();

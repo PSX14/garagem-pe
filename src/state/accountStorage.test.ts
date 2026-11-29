@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { createInitialState } from '../domain/model';
-import { STORAGE_KEY } from './persistence';
-import { importLegacyState, loadAccountState, loadLegacyCandidate, persistAccountState } from './accountStorage';
+import { loadLatestReconciliationBackup, STORAGE_KEY } from './persistence';
+import { CORRUPT_ACCOUNT_PREFIX, importLegacyState, loadAccountState, loadLegacyCandidate, persistAccountState, resetAccountState } from './accountStorage';
 
 beforeEach(async () => { await AsyncStorage.clear(); });
 afterEach(() => { jest.restoreAllMocks(); });
@@ -44,6 +44,33 @@ test('não substitui dados inválidos de uma conta', async () => {
   await AsyncStorage.setItem(key, '{inválido');
   await expect(loadAccountState('conta')).rejects.toThrow('Nenhum dado foi apagado');
   await expect(importLegacyState('conta')).rejects.toThrow('já possui dados');
+  expect(await AsyncStorage.getItem(key)).toBe('{inválido');
+});
+
+test('restauração confirmada preserva o conteúdo inválido antes de substituí-lo', async () => {
+  const key = '@garagem-pe/account/v1/conta';
+  await AsyncStorage.setItem(key, '{inválido');
+  const next = createInitialState();
+  await resetAccountState('conta', next);
+  const backups = (await AsyncStorage.getAllKeys()).filter(item => item.startsWith(CORRUPT_ACCOUNT_PREFIX));
+  expect(backups).toHaveLength(1);
+  expect(await AsyncStorage.getItem(backups[0]!)).toBe('{inválido');
+  expect(await loadAccountState('conta')).toEqual(next);
+});
+
+test('restauração preserva dados válidos para recuperação posterior', async () => {
+  const previous = createInitialState();
+  previous.profile.name = 'Nome anterior';
+  await persistAccountState('conta', previous);
+  await resetAccountState('conta', createInitialState());
+  expect(await loadLatestReconciliationBackup('conta')).toEqual(previous);
+});
+
+test('não restaura a conta se não for possível preservar o conteúdo inválido', async () => {
+  const key = '@garagem-pe/account/v1/conta';
+  await AsyncStorage.setItem(key, '{inválido');
+  jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('Armazenamento cheio'));
+  await expect(resetAccountState('conta', createInitialState())).rejects.toThrow('Armazenamento cheio');
   expect(await AsyncStorage.getItem(key)).toBe('{inválido');
 });
 

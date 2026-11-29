@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { Action, AppState } from '../domain/types';
 import { createInitialState, transition } from '../domain/model';
 import { backupBeforeRemoteRestore, loadLatestReconciliationBackup } from './persistence';
-import { loadAccountState, loadLegacyCandidate, persistAccountState } from './accountStorage';
+import { loadAccountState, loadLegacyCandidate, persistAccountState, resetAccountState } from './accountStorage';
 import { getRemoteUserId, loadRemoteState, saveRemoteState } from './remoteState';
 import { sameState } from './syncDecision';
 
@@ -207,7 +207,9 @@ export function AppProvider({ children, userId }: React.PropsWithChildren<{ user
     const task = queue.current.then(async () => {
       const next = { ...createInitialState(), onboarded: true };
       if (!userId) throw new Error('Entre na sua conta para salvar dados.');
-      await persistAccountState(userId, next);
+      remoteWritable.current = false;
+      await remoteQueue.current;
+      await resetAccountState(userId, next);
       stateRef.current = next;
       setState(next);
       setError(null);
