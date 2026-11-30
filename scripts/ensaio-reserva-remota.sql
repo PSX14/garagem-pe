@@ -169,6 +169,30 @@ $$;
 revoke all on function pg_temp.update_availability_draft(text, integer, smallint[], integer, integer, text[]) from public, anon;
 grant execute on function pg_temp.update_availability_draft(text, integer, smallint[], integer, integer, text[]) to authenticated;
 
+-- Reservas e mudanças de disponibilidade seguem a mesma ordem de bloqueio.
+create function pg_temp.change_status_draft(p_id text, p_status text)
+returns void language plpgsql security definer set search_path = pg_temp as $$
+declare caller uuid := auth.uid(); b draft_booking%rowtype; g draft_garage%rowtype; garage_key text;
+begin
+  if caller is null then raise exception 'autenticação necessária'; end if;
+  select garage_id into garage_key from draft_booking where id = p_id;
+  if not found then raise exception 'reserva não encontrada'; end if;
+  select * into g from draft_garage where id = garage_key for update;
+  if not found then raise exception 'reserva não encontrada'; end if;
+  select * into b from draft_booking where id = p_id for update;
+  if not found or (caller <> b.driver_id and caller <> g.owner_id) then raise exception 'reserva não encontrada'; end if;
+  if p_status is null then raise exception 'situação inválida'; end if;
+  if b.status = p_status then return; end if;
+  if not ((b.status = 'confirmed' and p_status in ('active','cancelled')) or (b.status = 'active' and p_status = 'completed'))
+    then raise exception 'transição inválida'; end if;
+  if p_status = 'cancelled' and (caller <> b.driver_id or b.starts_at <= now()) then raise exception 'cancelamento não permitido'; end if;
+  if p_status = 'active' and (now() < b.starts_at - interval '30 minutes' or now() >= b.ends_at) then raise exception 'entrada fora do período'; end if;
+  update draft_booking set status = p_status where id = p_id;
+end;
+$$;
+revoke all on function pg_temp.change_status_draft(text, text) from public, anon;
+grant execute on function pg_temp.change_status_draft(text, text) to authenticated;
+
 insert into draft_garage values ('vaga-teste', '11111111-1111-4111-8111-111111111111'::uuid, true, 1,
   array[0,1,2,3,4,5,6]::smallint[], 0, 1440, 1000, 5000, array['car'], 'Endereço privado de teste', 'Instruções privadas de teste');
 select set_config('test.driver', '22222222-2222-4222-8222-222222222222', true);
@@ -209,6 +233,8 @@ select set_config('request.jwt.claim.sub', current_setting('test.owner'), true);
 set local role authenticated;
 do $$ begin
   if not exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço negado ao proprietário'; end if;
+  begin perform pg_temp.change_status_draft('reserva-1', 'cancelled'); raise exception 'proprietário cancelou reserva';
+    exception when raise_exception then if sqlerrm <> 'cancelamento não permitido' then raise; end if; end;
   begin perform pg_temp.update_availability_draft('vaga-teste', 1, array[0,1,2,3,4,5,6]::smallint[], 0, 1440, array['motorcycle']);
     raise exception 'remoção de veículo reservado aceita'; exception when raise_exception then if sqlerrm <> 'alteração invalida reserva existente' then raise; end if; end;
   begin perform pg_temp.update_availability_draft('vaga-teste', 1, array[0,1,2,3,4,5,6]::smallint[], 0, 60, array['car']);
@@ -227,11 +253,23 @@ do $$ begin
     raise exception 'redução de capacidade aceita'; exception when raise_exception then if sqlerrm <> 'capacidade menor que reservas existentes' then raise; end if; end;
 end $$;
 reset role;
-update draft_booking set status = 'cancelled' where id = 'reserva-1';
 select set_config('request.jwt.claim.sub', current_setting('test.driver'), true);
 set local role authenticated;
 do $$ begin
+  begin perform pg_temp.change_status_draft('reserva-1', 'active'); raise exception 'entrada antecipada aceita';
+    exception when raise_exception then if sqlerrm <> 'entrada fora do período' then raise; end if; end;
+  perform pg_temp.change_status_draft('reserva-1', 'cancelled');
   if exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço liberado após cancelamento'; end if;
+end $$;
+reset role;
+update draft_booking set starts_at = now() - interval '5 minutes', ends_at = now() + interval '1 hour' where id = 'reserva-2';
+select set_config('request.jwt.claim.sub', current_setting('test.other'), true);
+set local role authenticated;
+do $$ begin
+  perform pg_temp.change_status_draft('reserva-2', 'active');
+  perform pg_temp.change_status_draft('reserva-2', 'completed');
+  begin perform pg_temp.change_status_draft('reserva-2', 'active'); raise exception 'reserva concluída reaberta';
+    exception when raise_exception then if sqlerrm <> 'transição inválida' then raise; end if; end;
 end $$;
 reset role;
 
@@ -239,6 +277,7 @@ do $$ begin
   if has_function_privilege('anon', 'pg_temp.reserve_draft(text,text,timestamptz,timestamptz,text,text)', 'EXECUTE')
     or has_function_privilege('anon', 'pg_temp.private_details_draft(text)', 'EXECUTE')
     or has_function_privilege('anon', 'pg_temp.update_availability_draft(text,integer,smallint[],integer,integer,text[])', 'EXECUTE')
+    or has_function_privilege('anon', 'pg_temp.change_status_draft(text,text)', 'EXECUTE')
     then raise exception 'função acessível sem autenticação'; end if;
 end $$;
 
