@@ -24,3 +24,7 @@ Em uma transação revertida, uma vaga fictícia ativa ficou visível para a ide
 Para implementar um catálogo compartilhado no futuro, será necessário separar os campos públicos aproximados dos campos privados e revisar as políticas de reservas e acesso. A política atual não oferece busca de vagas entre contas na tabela `garages`.
 
 O verificador de segurança do Supabase também indicou que a proteção contra senhas vazadas está desativada. Essa configuração não foi alterada nesta etapa.
+
+## Gravação direta de reservas
+
+Em 29/11/2026, a tabela normalizada `bookings` continuava vazia e não era utilizada pelo aplicativo. Suas permissões permitiam a contas autenticadas inserir e atualizar diretamente campos como valores e horários, sem demonstrar validação atômica de capacidade. A migração `restrict_unimplemented_booking_writes` removeu `INSERT`, `UPDATE` e `DELETE` de `anon` e `authenticated` nessa tabela; a leitura autenticada permanece sujeita às políticas existentes. Não foi removido nenhum registro. A criação de reservas compartilhadas precisará de um mecanismo no servidor com validação apropriada antes de ser habilitada. As reservas locais e o backup em `app_states` não usam essa tabela.
