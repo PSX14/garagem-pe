@@ -130,6 +130,14 @@ describe('Transações do estado local', () => {
     expect(screen.getByTestId('name')).toHaveTextContent('Backup local');
     expect(saveRemoteState).not.toHaveBeenCalled();
   });
+  it('não lê nem grava backup em outra conta após mudança de sessão', async () => {
+    await setup();
+    jest.mocked(getRemoteUserId).mockResolvedValueOnce('account-2');
+    await act(async () => { await expect(app.restoreLocalBackup()).rejects.toThrow('A conta mudou'); });
+    expect(loadLatestReconciliationBackup).not.toHaveBeenCalled();
+    expect(backupBeforeRemoteRestore).not.toHaveBeenCalled();
+    expect(mockedPersist).not.toHaveBeenCalled();
+  });
   it('preserva a cópia local e pausa envios quando a cópia remota diverge', async () => {
     const remote = { ...createInitialState(), onboarded: true };
     remote.ownerProfile.name = 'Nome remoto';

@@ -167,6 +167,7 @@ export function AppProvider({ children, userId }: React.PropsWithChildren<{ user
       remoteWritable.current = false;
       await remoteQueue.current;
       const account = await getRemoteUserId();
+      if (!userId || userId !== account) throw new Error('A conta mudou. Nenhum dado foi substituído.');
       const backup = await loadLatestReconciliationBackup(account);
       if (!backup) throw new Error('Não há cópia de segurança disponível para esta conta neste aparelho.');
       await backupBeforeRemoteRestore(local, account);
