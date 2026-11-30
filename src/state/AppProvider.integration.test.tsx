@@ -26,6 +26,28 @@ beforeEach(async () => {
 });
 
 describe('Persistência local integrada por conta', () => {
+  it('publica uma vaga autorizada, reserva no modo motorista e mantém ambos após reabertura', async () => {
+    const view = render(<AppProvider userId="user-a"><Observer /></AppProvider>);
+    await waitFor(() => expect(screen.getByTestId('role')).toHaveTextContent('driver'));
+    const template = current.state!.garages[0]!;
+    const photos = ['file:///teste/foto1.jpg', 'file:///teste/foto2.jpg', 'file:///teste/foto3.jpg'];
+    const now = new Date();
+    const startAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await act(async () => {
+      await current.dispatch({ type: 'role', role: 'owner' });
+      await current.dispatch({ type: 'saveGarage', id: 'integration-garage', input: { ...template, name: 'Vaga de teste', photos, authorized: true } });
+      await current.dispatch({ type: 'role', role: 'driver' });
+      await current.dispatch({ type: 'book', id: 'integration-new-booking', now: now.toISOString(), input: { garageId: 'integration-garage', startAt, hours: 2, plate: 'GPE1A23', vehicle: 'Carro de teste' } });
+      await current.dispatch({ type: 'role', role: 'owner' });
+    });
+    expect(current.state?.garages.find(garage => garage.id === 'integration-garage')?.photos).toEqual(photos);
+    expect(current.state?.bookings.some(booking => booking.id === 'integration-new-booking' && booking.garageId === 'integration-garage')).toBe(true);
+    view.unmount();
+    render(<AppProvider userId="user-a"><Observer /></AppProvider>);
+    await waitFor(() => expect(screen.getByTestId('role')).toHaveTextContent('owner'));
+    expect(current.state?.garages.find(garage => garage.id === 'integration-garage')?.photos).toEqual(photos);
+    expect(current.state?.bookings.some(booking => booking.id === 'integration-new-booking')).toBe(true);
+  });
   it('mantém uma reserva do motorista visível ao proprietário após reabertura', async () => {
     const view = render(<AppProvider userId="user-a"><Observer /></AppProvider>);
     await waitFor(() => expect(screen.getByTestId('role')).toHaveTextContent('driver'));
