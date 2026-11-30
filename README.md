@@ -2,6 +2,8 @@
 
 > **Atualização da versão:** este README contém instruções históricas da versão demonstrativa. A versão atual usa Expo SDK 58 e Supabase para cadastro, login e sincronização de uma cópia do estado por conta. Antes de iniciar, copie `.env.example` para `.env` e informe a URL do projeto e a chave pública publishable/anon. Nunca coloque uma chave secret ou service_role no aplicativo. As capturas e resultados de setembro documentam uma versão anterior e precisam ser repetidos na versão atual.
 
+> **Limite atual:** cada conta possui sua própria cópia de dados. Uma vaga cadastrada ainda não aparece para outras contas, e as reservas não avisam outro proprietário. As fotos ficam no aparelho; a cópia remota do estado não transfere os arquivos de imagem. O catálogo e as reservas compartilhadas estão em desenvolvimento.
+
 **Estacione fácil. Ganhe com seu espaço.**
 
 Integrantes: Gabriel Santos e Hirla de Andrade. Consulte a [tabela de testes](outputs/ENTREGA-FINAL-TESTES.md) e o [roteiro de apresentação](outputs/ROTEIRO-APRESENTACAO.md).
@@ -88,7 +90,7 @@ O coração salva favoritos. Busca, filtros e preferências são persistidos. A 
 1. Em **Perfil**, selecione **Proprietário**.
 2. No **Painel**, consulte ganhos líquidos concluídos, reservas do mês, ocupação simulada, próxima reserva, vagas ativas, histórico e repasses previstos.
 3. Toque em **Cadastrar vaga** e percorra as quatro etapas: localização e apresentação, estrutura do espaço, fotos/preço/horários/regras e revisão final com acesso e responsabilidade. Os dados ficam no formulário ao avançar ou voltar; cada etapa valida seus campos.
-4. Selecione de três a cinco fotografias diferentes do aparelho. Confirme a declaração de responsabilidade e de autorização do proprietário e, quando necessário, do condomínio antes de publicar.
+4. Selecione de três a cinco fotografias diferentes do aparelho. Confirme a declaração de responsabilidade e de autorização do proprietário e, quando necessário, do condomínio antes de salvar. Nesta versão, a vaga ainda não é publicada para outras contas.
 5. Em **Vagas**, abra o anúncio, edite informações e pause ou reative a disponibilidade. Alterações que contrariem reservas já confirmadas são validadas.
 6. Em **Reservas**, consulte somente as reservas das suas vagas, registre chegada/saída e avalie motoristas depois da conclusão.
 7. Em **Ganhos**, filtre por mês, situação e vaga. O gráfico de barras nativo e o histórico mostram bruto, comissão e líquido. Reservas canceladas ficam fora dos ganhos.
