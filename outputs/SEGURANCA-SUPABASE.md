@@ -28,3 +28,9 @@ O verificador de segurança do Supabase também indicou que a proteção contra 
 ## Gravação direta de reservas
 
 Em 29/11/2026, a tabela normalizada `bookings` continuava vazia e não era utilizada pelo aplicativo. Suas permissões permitiam a contas autenticadas inserir e atualizar diretamente campos como valores e horários, sem demonstrar validação atômica de capacidade. A migração `restrict_unimplemented_booking_writes` removeu `INSERT`, `UPDATE` e `DELETE` de `anon` e `authenticated` nessa tabela; a leitura autenticada permanece sujeita às políticas existentes. Não foi removido nenhum registro. A criação de reservas compartilhadas precisará de um mecanismo no servidor com validação apropriada antes de ser habilitada. As reservas locais e o backup em `app_states` não usam essa tabela.
+
+## Armazenamento privado de fotos
+
+Em 30/11/2026 foi criado o bucket privado `garage-photos`, vazio, limitado a 6 MiB por arquivo e aos tipos JPEG, PNG, WebP, HEIC e HEIF. A migração `20261130104849` criou políticas para permitir que a conta autenticada leia, envie e exclua somente objetos em sua própria pasta `id-da-conta/id-da-vaga/arquivo`; não foi concedida atualização por substituição nem leitura pública. Um ensaio em tabela temporária com as mesmas expressões verificou a inserção na própria pasta e a recusa de outra conta e de extensão inválida. Ele não substitui um teste real da API Storage com contas autenticadas.
+
+O aplicativo ainda não usa o bucket e nenhuma foto foi enviada. O acesso às fotos de anúncios por outras contas e o ciclo completo de publicação continuam pendentes; a política atual não os permite.
