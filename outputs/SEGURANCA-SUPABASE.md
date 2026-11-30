@@ -19,7 +19,7 @@ revoke truncate, references, trigger on table
   from anon, authenticated;
 ```
 
-Em uma transação revertida, uma vaga fictícia ativa ficou visível para a identidade proprietária e não para outra identidade autenticada. Também foi conferido que os dois papéis não têm `TRUNCATE` nas sete tabelas e que `authenticated` mantém `SELECT`, `INSERT` e `UPDATE` em `app_states`. A verificação SQL não substitui testes da API com usuários reais.
+Em uma transação revertida, uma vaga fictícia ativa ficou visível para a identidade proprietária e não para outra identidade autenticada. Também foi conferido que os dois papéis não têm `TRUNCATE` nas sete tabelas e que `authenticated` mantém `SELECT`, `INSERT` e `UPDATE` em `app_states`. Após a migração, outra transação revertida confirmou que uma conta autenticada consegue atualizar sua revisão atual, enquanto uma atualização com a revisão anterior não modifica a linha. Essas verificações SQL não substituem testes da API com usuários reais.
 
 Para implementar um catálogo compartilhado no futuro, será necessário separar os campos públicos aproximados dos campos privados e revisar as políticas de reservas e acesso. A política atual não oferece busca de vagas entre contas na tabela `garages`.
 
