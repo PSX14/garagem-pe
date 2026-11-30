@@ -132,6 +132,43 @@ $$;
 revoke all on function pg_temp.private_details_draft(text) from public, anon;
 grant execute on function pg_temp.private_details_draft(text) to authenticated;
 
+-- Mesma linha bloqueada pela reserva; edição não pode invalidar reservas futuras.
+create function pg_temp.update_availability_draft(
+  p_garage text, p_capacity integer, p_days smallint[], p_opens integer,
+  p_closes integer, p_vehicles text[]
+) returns void language plpgsql security definer set search_path = pg_temp as $$
+declare caller uuid := auth.uid(); g draft_garage%rowtype; occupied bigint;
+begin
+  if caller is null then raise exception 'autenticação necessária'; end if;
+  select * into g from draft_garage where id = p_garage for update;
+  if not found or g.owner_id <> caller then raise exception 'vaga não pertence à conta'; end if;
+  if p_capacity is null or p_capacity not between 1 and 100 or p_days is null
+    or cardinality(p_days) not between 1 and 7 or array_position(p_days, null) is not null
+    or not (p_days <@ array[0,1,2,3,4,5,6]::smallint[])
+    or p_opens is null or p_closes is null or p_opens < 0 or p_opens >= 1440
+    or p_closes > 1440 or p_closes <= p_opens or p_vehicles is null
+    or cardinality(p_vehicles) = 0 or array_position(p_vehicles, null) is not null
+    or not (p_vehicles <@ array['car','motorcycle']::text[])
+    then raise exception 'disponibilidade inválida'; end if;
+  with events as (
+    select greatest(starts_at, now()) as instant, 1 as delta from draft_booking
+      where garage_id = p_garage and status in ('confirmed','active') and ends_at > now()
+    union all
+    select ends_at, -1 from draft_booking
+      where garage_id = p_garage and status in ('confirmed','active') and ends_at > now()
+  ), counts as (select sum(delta) over (order by instant, delta rows unbounded preceding) as n from events)
+  select coalesce(max(n), 0) into occupied from counts;
+  if occupied > p_capacity then raise exception 'capacidade menor que reservas existentes'; end if;
+  if exists(select 1 from draft_booking b where b.garage_id = p_garage
+      and b.status in ('confirmed','active') and b.ends_at > now()
+      and (not (b.vehicle = any(p_vehicles)) or not pg_temp.within_schedule(b.starts_at, b.ends_at, p_days, p_opens, p_closes)))
+    then raise exception 'alteração invalida reserva existente'; end if;
+  update draft_garage set capacity=p_capacity, days=p_days, opens=p_opens, closes=p_closes, accepted_vehicles=p_vehicles where id=p_garage;
+end;
+$$;
+revoke all on function pg_temp.update_availability_draft(text, integer, smallint[], integer, integer, text[]) from public, anon;
+grant execute on function pg_temp.update_availability_draft(text, integer, smallint[], integer, integer, text[]) to authenticated;
+
 insert into draft_garage values ('vaga-teste', '11111111-1111-4111-8111-111111111111'::uuid, true, 1,
   array[0,1,2,3,4,5,6]::smallint[], 0, 1440, 1000, 5000, array['car'], 'Endereço privado de teste', 'Instruções privadas de teste');
 select set_config('test.driver', '22222222-2222-4222-8222-222222222222', true);
@@ -146,6 +183,8 @@ begin
     exception when insufficient_privilege then null; end;
   begin perform count(*) from pg_temp.draft_garage; raise exception 'acesso direto ao endereço permitido';
     exception when insufficient_privilege then null; end;
+  begin perform pg_temp.update_availability_draft('vaga-teste', 3, array[0,1,2,3,4,5,6]::smallint[], 0, 1440, array['car']);
+    raise exception 'motorista editou disponibilidade'; exception when raise_exception then if sqlerrm <> 'vaga não pertence à conta' then raise; end if; end;
   if exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço liberado antes da reserva'; end if;
   select * into amounts from pg_temp.reserve_draft('reserva-1', 'vaga-teste', '2035-01-01 12:00+00', '2035-01-01 14:00+00', 'car', 'hour');
   if not exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço negado ao motorista confirmado'; end if;
@@ -170,6 +209,22 @@ select set_config('request.jwt.claim.sub', current_setting('test.owner'), true);
 set local role authenticated;
 do $$ begin
   if not exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço negado ao proprietário'; end if;
+  begin perform pg_temp.update_availability_draft('vaga-teste', 1, array[0,1,2,3,4,5,6]::smallint[], 0, 1440, array['motorcycle']);
+    raise exception 'remoção de veículo reservado aceita'; exception when raise_exception then if sqlerrm <> 'alteração invalida reserva existente' then raise; end if; end;
+  begin perform pg_temp.update_availability_draft('vaga-teste', 1, array[0,1,2,3,4,5,6]::smallint[], 0, 60, array['car']);
+    raise exception 'horário incompatível aceito'; exception when raise_exception then if sqlerrm <> 'alteração invalida reserva existente' then raise; end if; end;
+  perform pg_temp.update_availability_draft('vaga-teste', 2, array[0,1,2,3,4,5,6]::smallint[], 0, 1440, array['car']);
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', current_setting('test.other'), true);
+set local role authenticated;
+select * from pg_temp.reserve_draft('reserva-2', 'vaga-teste', '2035-01-01 13:00+00', '2035-01-01 15:00+00', 'car', 'hour');
+reset role;
+select set_config('request.jwt.claim.sub', current_setting('test.owner'), true);
+set local role authenticated;
+do $$ begin
+  begin perform pg_temp.update_availability_draft('vaga-teste', 1, array[0,1,2,3,4,5,6]::smallint[], 0, 1440, array['car']);
+    raise exception 'redução de capacidade aceita'; exception when raise_exception then if sqlerrm <> 'capacidade menor que reservas existentes' then raise; end if; end;
 end $$;
 reset role;
 update draft_booking set status = 'cancelled' where id = 'reserva-1';
@@ -183,6 +238,7 @@ reset role;
 do $$ begin
   if has_function_privilege('anon', 'pg_temp.reserve_draft(text,text,timestamptz,timestamptz,text,text)', 'EXECUTE')
     or has_function_privilege('anon', 'pg_temp.private_details_draft(text)', 'EXECUTE')
+    or has_function_privilege('anon', 'pg_temp.update_availability_draft(text,integer,smallint[],integer,integer,text[])', 'EXECUTE')
     then raise exception 'função acessível sem autenticação'; end if;
 end $$;
 
