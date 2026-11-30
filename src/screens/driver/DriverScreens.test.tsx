@@ -65,6 +65,10 @@ it('applies the same search and price filters to the offline list and the map ma
   await waitFor(() => expect(screen.getByText('Nenhuma vaga encontrada')).toBeTruthy());
   expect(jest.mocked(GarageMap).mock.lastCall?.[0].garages).toEqual([]);
   expect(dispatch).toHaveBeenLastCalledWith({ type: 'filters', filters: { ...state.filters, query: 'UFPE', maxPrice: 500 } });
+  fireEvent.press(screen.getByLabelText('Limpar filtros ativos'));
+  await waitFor(() => expect(screen.getByText('Garagem Boa Viagem')).toBeTruthy());
+  expect(jest.mocked(GarageMap).mock.lastCall?.[0].garages.length).toBeGreaterThan(0);
+  expect(dispatch).toHaveBeenLastCalledWith({ type: 'filters', filters: expect.objectContaining({ query: '', maxPrice: null }) });
 });
 
 it('lets an owner preview a listing without offering an unauthorized booking action', () => {

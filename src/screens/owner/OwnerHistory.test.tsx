@@ -6,7 +6,7 @@ import { useReadyApp } from '../../state/AppProvider';
 import { EarningsScreen } from './EarningsScreen';
 import { OwnerBookings } from './OwnerBookings';
 import { OwnerGarages } from './OwnerGarages';
-import { monthKey, monthLabel } from './ownerAnalytics';
+import { finances, monthKey, monthLabel } from './ownerAnalytics';
 
 jest.mock('../../state/AppProvider', () => ({ useReadyApp: jest.fn() }));
 
@@ -45,7 +45,9 @@ test('selecting an older earnings month updates the chart period and open/comple
   expect(screen.getByLabelText(label)).toBeTruthy();
   fireEvent.press(screen.getByText('Previstos'));
   expect(screen.queryByText(completed.code)).toBeNull();
-  expect(screen.queryByLabelText(label)).toBeNull();
+  const openBookings = state.bookings.filter(booking => booking.garageId === completed.garageId && monthKey(booking.startAt) === month && (booking.status === 'confirmed' || booking.status === 'active'));
+  const openLabel = `${monthLabel(month)}: líquido de ${money(finances(openBookings).net)}. Selecionar mês.`;
+  expect(screen.getByLabelText(openLabel)).toBeTruthy();
 });
 
 test('rapid activation taps cannot enqueue two toggles and end with the listing paused again', async () => {
