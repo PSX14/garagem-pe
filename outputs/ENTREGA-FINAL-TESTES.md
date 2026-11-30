@@ -9,7 +9,7 @@ A revisão [#3](https://github.com/PSX14/garagem-pe/pull/3), incluindo o código
 | Verificação | Resultado | Evidência e limite |
 | --- | --- | --- |
 | Instalação, estrutura, TypeScript e lint | Aprovados | `npm ci`, `npm run check`, `npm run typecheck` e `npm run lint` terminaram com sucesso na cópia isolada. |
-| Testes automatizados | Aprovados | 219 testes em 16 suítes; incluem persistência, separação por conta e proteção contra conflitos. |
+| Testes automatizados | Aprovados | 220 testes em 17 suítes; incluem persistência, separação por conta, proteção contra conflitos e edição de vaga com seleção de fotos simulada. |
 | Compatibilidade e Expo Doctor | Aprovados | `expo install --check` e Expo Doctor 20/20 na cópia isolada. |
 | Exportação Android | Aprovada | Bundle gerado; não é APK e não comprova funcionamento no telefone. |
 | Abertura, login e reserva no Expo Go | Relato do usuário em revisão anterior | O aplicativo abriu, o usuário entrou, encontrou vagas após limpar filtros e confirmou que a reserva permaneceu após reabrir. Essa sessão antecede o último ajuste de recuperação de conta. |
