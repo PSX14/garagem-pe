@@ -230,6 +230,8 @@ Os testes cobrem preço/duração, comissão/líquido, conflitos, disponibilidad
 
 Este protótipo mantém dados por conta no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização pode ser pausada após falha ou conflito; a resolução exige escolha explícita e ainda precisa ser validada com sessões reais. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
 
+A tabela remota normalizada `garages` é reservada para evolução e sua leitura está restrita ao proprietário, pois contém endereço e instruções privados. O aplicativo atual usa `app_states` por conta e não consulta essa tabela. Para disponibilizar um catálogo entre contas, será necessário separar os dados públicos aproximados dos dados privados e definir regras de acesso para cada fluxo.
+
 O armazenamento acadêmico não substitui proteção de dados e controle de acesso de um produto comercial. Use informações fictícias. Desinstalar ou limpar os dados do ambiente Expo Go pode remover cadastros e fotos locais. A orientação principal é retrato e o alvo de validação é Android; a presença de iOS no manifesto não representa uma validação em iPhone.
 
 O painel financeiro e a ocupação são simulações calculadas a partir das reservas locais. Os ganhos concluídos e previstos são separados, os meses usam a entrada da reserva no fuso de Recife e não existe repasse financeiro real.

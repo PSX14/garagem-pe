@@ -16,6 +16,7 @@ A revisão [#3](https://github.com/PSX14/garagem-pe/pull/3), incluindo o código
 | Proprietário, três fotos e reinício na revisão atual | Pendente | Executar no telefone e registrar o resultado. |
 | Sincronização por API com duas sessões | Pendente | A comparação de revisão foi testada em SQL com RLS e transação revertida; falta observar o comportamento pela API e nos aparelhos. |
 | Acesso remoto sem login | Aprovado | Consulta à tabela `app_states` com a chave pública e sem sessão foi recusada com erro de permissão. As sete tabelas públicas têm RLS habilitado; isso não verifica todas as políticas nem substitui o teste entre contas. |
+| Privacidade de vagas na tabela remota | Aprovado em transação SQL revertida | Uma vaga fictícia temporária ficou visível para o proprietário e não para outra identidade autenticada. A política foi restringida ao proprietário; o aplicativo atual não usa essa tabela para montar o catálogo. A transação foi revertida e não deixou a vaga de teste no banco. |
 | Comparação visual e capturas atuais | Pendente | As capturas de setembro são históricas e não comprovam a aparência atual. |
 
 Em 29/11/2026, uma nova sessão da revisão foi disponibilizada no Expo Go. A resposta de abertura e os testes manuais ainda precisam ser registrados.
