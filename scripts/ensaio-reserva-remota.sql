@@ -142,6 +142,10 @@ set local role authenticated;
 do $$
 declare amounts record;
 begin
+  begin perform count(*) from pg_temp.draft_booking; raise exception 'acesso direto a reservas permitido';
+    exception when insufficient_privilege then null; end;
+  begin perform count(*) from pg_temp.draft_garage; raise exception 'acesso direto ao endereço permitido';
+    exception when insufficient_privilege then null; end;
   if exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço liberado antes da reserva'; end if;
   select * into amounts from pg_temp.reserve_draft('reserva-1', 'vaga-teste', '2035-01-01 12:00+00', '2035-01-01 14:00+00', 'car', 'hour');
   if not exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço negado ao motorista confirmado'; end if;
@@ -175,5 +179,11 @@ do $$ begin
   if exists(select 1 from pg_temp.private_details_draft('vaga-teste')) then raise exception 'endereço liberado após cancelamento'; end if;
 end $$;
 reset role;
+
+do $$ begin
+  if has_function_privilege('anon', 'pg_temp.reserve_draft(text,text,timestamptz,timestamptz,text,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'pg_temp.private_details_draft(text)', 'EXECUTE')
+    then raise exception 'função acessível sem autenticação'; end if;
+end $$;
 
 rollback;
