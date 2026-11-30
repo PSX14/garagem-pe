@@ -41,6 +41,7 @@ it('salva a edição da vaga e os caminhos das três fotos no armazenamento da c
   await act(async () => { fireEvent.press(screen.getByTestId('garage-next-step')); });
   await act(async () => { fireEvent.press(screen.getByTestId('save-garage')); });
   expect(await screen.findByTestId('garage-saved')).toBeTruthy();
+  expect(screen.getByText(/outras contas ainda não conseguem ver a vaga/)).toBeTruthy();
   const saved = await loadAccountState('user-a');
   const garage = saved?.garages.find(item => item.id === 'boa-viagem');
   expect(garage?.name).toBe('Vaga integrada de teste');
