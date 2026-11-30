@@ -80,7 +80,7 @@ export function GarageEditor({ garageId, onBack }: { garageId?: string; onBack: 
   const save = async () => {
     if (operation.current) return;
     const nextErrors = draftErrors(draft);
-    if (Object.keys(nextErrors).length) { setErrors({ ...nextErrors, form: 'Revise os campos destacados antes de publicar.' }); const invalidStep = stepFields.findIndex(fields => fields.some(field => nextErrors[field])); if (invalidStep >= 0) setStep(invalidStep); return; }
+    if (Object.keys(nextErrors).length) { setErrors({ ...nextErrors, form: 'Revise os campos destacados antes de salvar.' }); const invalidStep = stepFields.findIndex(fields => fields.some(field => nextErrors[field])); if (invalidStep >= 0) setStep(invalidStep); return; }
     operation.current = 'save'; setSaving(true); setErrors({});
     try {
       const input = draftInput(draft);
@@ -98,8 +98,8 @@ export function GarageEditor({ garageId, onBack }: { garageId?: string; onBack: 
 
   if (garageId && !garage) return <Screen><Header title="Minha vaga" back={onBack} /><Empty icon="home" title="Vaga não encontrada" description="Este espaço não está disponível para edição no seu perfil." action={<Button title="Voltar" onPress={onBack} />} /></Screen>;
   if (saved) return <Screen testID="garage-saved">
-    <Header title={garageId ? 'Alterações salvas' : 'Vaga publicada'} />
-    <View style={{ alignItems: 'center', paddingVertical: 24, gap: 16 }}><View style={{ width: 88, height: 88, borderRadius: 32, backgroundColor: '#E8F6EF', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={40} color="#22A06B" /></View><Txt variant="title" style={{ textAlign: 'center' }}>Seu espaço está pronto.</Txt><Txt color={colors.muted} style={{ textAlign: 'center' }}>{draft.name.trim()} foi {garageId ? 'atualizada' : 'publicada'} e salva neste aparelho.</Txt></View>
+    <Header title={garageId ? 'Alterações salvas' : 'Vaga cadastrada'} />
+    <View style={{ alignItems: 'center', paddingVertical: 24, gap: 16 }}><View style={{ width: 88, height: 88, borderRadius: 32, backgroundColor: '#E8F6EF', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={40} color="#22A06B" /></View><Txt variant="title" style={{ textAlign: 'center' }}>Seu espaço foi salvo.</Txt><Txt color={colors.muted} style={{ textAlign: 'center' }}>{draft.name.trim()} foi {garageId ? 'atualizada' : 'cadastrada'} neste aparelho. Nesta versão, outras contas ainda não conseguem ver a vaga.</Txt></View>
     <Card>{draft.photos[0] ? <Image source={{ uri: draft.photos[0] }} accessibilityLabel="Foto da vaga salva" style={{ height: 170, borderRadius: 16 }} /> : <GarageArt theme={garage?.theme ?? 'blue'} />}<Txt variant="heading">{draft.name.trim()}</Txt><Txt variant="label" color={colors.primary}>{money(Math.round(Number(draft.pricePerHour.replace(',', '.')) * 100))}/h</Txt><Txt color={colors.muted}>{draft.neighborhood.trim()} · {draft.capacity} {Number(draft.capacity) === 1 ? 'vaga' : 'vagas'}</Txt>{garage && !garage.active && <Notice>Seu anúncio continua pausado. Você pode ativá-lo em Minhas vagas.</Notice>}</Card>
     <Button title="Ver minhas vagas" icon="home" onPress={onBack} testID="garage-saved-back" />
   </Screen>;
@@ -133,8 +133,7 @@ export function GarageEditor({ garageId, onBack }: { garageId?: string; onBack: 
     <Notice>Comissão da plataforma: 15%. Seu repasse líquido: 85%. Nenhum pagamento ou transferência real.</Notice>
     </>}
     {errors.form ? <View accessibilityRole="alert" accessibilityLiveRegion="polite"><Card style={{ borderColor: colors.danger }}><Txt color={colors.danger}>{errors.form}</Txt></Card></View> : null}
-    {step < 3 ? <Button title="Continuar" onPress={nextStep} disabled={busy} testID="garage-next-step" /> : <Button title={saving ? 'Salvando…' : garage ? 'Salvar alterações' : 'Publicar vaga'} icon="check" onPress={save} disabled={busy} testID="save-garage" />}
+    {step < 3 ? <Button title="Continuar" onPress={nextStep} disabled={busy} testID="garage-next-step" /> : <Button title={saving ? 'Salvando…' : garage ? 'Salvar alterações' : 'Salvar vaga'} icon="check" onPress={save} disabled={busy} testID="save-garage" />}
     <Txt variant="small" color={colors.muted} style={{ textAlign: 'center' }}>Protótipo acadêmico · dados fictícios</Txt>
   </Screen>;
 }
-
