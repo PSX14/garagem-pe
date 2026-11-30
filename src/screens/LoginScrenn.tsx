@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
 import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { BrandLogo, Button, Field, GarageArt, Icon, Notice, Row, Screen, Txt } from '../ui/components';
+import { BrandLogo, Button, Field, GarageArt, Icon, Notice, Row, Screen, Txt, useKeyboardScroll } from '../ui/components';
 import { colors } from '../ui/theme';
 
 //supabase
 import { supabase } from '../lib/supabase';
 
 type LoginScreenProps = { onBack: () => void; onLogin: (account: { name: string; email: string }) => void; onCreateAccount: () => void };
+
+function LoginPassword({ value, visible, error, onChange, onToggle, onSubmit }: { value: string; visible: boolean; error: string; onChange: (value: string) => void; onToggle: () => void; onSubmit: () => void }) {
+	const revealFocused = useKeyboardScroll();
+	return <View style={{ gap: 7 }}>
+		<Txt variant="label">Senha</Txt>
+		<View style={styles.passwordField}>
+			<TextInput accessibilityLabel="Senha" value={value} onChangeText={onChange} onFocus={revealFocused} placeholder="Digite sua senha" placeholderTextColor="#8B948E" secureTextEntry={!visible} autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={onSubmit} style={styles.passwordInput} />
+			<Pressable accessibilityRole="button" accessibilityLabel={visible ? 'Ocultar senha' : 'Mostrar senha'} accessibilityState={{ selected: visible }} onPress={onToggle} hitSlop={8} style={styles.visibilityButton}><Icon name={visible ? 'eye-off' : 'eye'} size={19} color={colors.muted} /></Pressable>
+		</View>
+		{!!error && <Txt variant="small" color={colors.danger}>{error}</Txt>}
+	</View>;
+}
 
 export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenProps) {
 	const [email, setEmail] = useState('');
@@ -71,21 +83,14 @@ export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenPro
 		Alert.alert('Recuperação indisponível', 'Este protótipo não armazena senhas nem envia e-mails de recuperação.');
 	}
 
-	return <Screen testID="login-screen">
+	return <Screen testID="login-screen" keyboardAware>
 		<View style={{ gap: 8, paddingTop: 14 }}><BrandLogo /><Txt variant="small" color={colors.muted}>Seu espaço na cidade.</Txt></View>
 		<Pressable accessibilityRole="button" accessibilityLabel="Voltar para início" onPress={onBack} style={styles.back}><Icon name="arrow-left" size={18} /><Txt variant="label" color={colors.primary}>Início</Txt></Pressable>
 		<GarageArt theme="blue" compact />
 		<View style={{ gap: 7 }}><Txt variant="title" style={{ fontSize: 30, lineHeight: 37 }}>Que bom ter você de volta.</Txt><Txt color={colors.muted}>Entre para continuar sua experiência no Garagem PE.</Txt></View>
 		<View style={{ gap: 16 }}>
 			<Field label="E-mail" value={email} onChangeText={value => { setEmail(value); setEmailError(''); }} error={emailError} placeholder="voce@exemplo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoCorrect={false} returnKeyType="next" />
-			<View style={{ gap: 7 }}>
-				<Txt variant="label">Senha</Txt>
-				<View style={styles.passwordField}>
-					<TextInput accessibilityLabel="Senha" value={password} onChangeText={value => { setPassword(value); setPasswordError(''); }} placeholder="Digite sua senha" placeholderTextColor="#8B948E" secureTextEntry={!passwordVisible} autoCapitalize="none" autoComplete="password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} style={styles.passwordInput} />
-					<Pressable accessibilityRole="button" accessibilityLabel={passwordVisible ? 'Ocultar senha' : 'Mostrar senha'} accessibilityState={{ selected: passwordVisible }} onPress={() => setPasswordVisible(value => !value)} hitSlop={8} style={styles.visibilityButton}><Icon name={passwordVisible ? 'eye-off' : 'eye'} size={19} color={colors.muted} /></Pressable>
-				</View>
-				{!!passwordError && <Txt variant="small" color={colors.danger}>{passwordError}</Txt>}
-			</View>
+			<LoginPassword value={password} visible={passwordVisible} error={passwordError} onChange={value => { setPassword(value); setPasswordError(''); }} onToggle={() => setPasswordVisible(value => !value)} onSubmit={submit} />
 			<Pressable accessibilityRole="button" onPress={explainUnavailable} style={styles.textLink}><Txt variant="label" color={colors.primary}>Esqueci minha senha</Txt></Pressable>
 			<Button title={loading? 'Entrando...' : 'Entrar'} icon="log-in" onPress={submit} testID="login-submit" disabled={loading} />
 		</View>
@@ -102,4 +107,3 @@ const styles = StyleSheet.create({
 	textLink: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center' },
 	signup: { justifyContent: 'center', flexWrap: 'wrap' },
 });
-
