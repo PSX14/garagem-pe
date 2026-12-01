@@ -75,3 +75,14 @@ export async function importLegacyState(userId: string): Promise<AppState> {
   await AsyncStorage.setItem(key, JSON.stringify(legacy));
   return legacy;
 }
+
+const TUTORIAL_PREFIX = '@garagem-pe/tutorial/v1/';
+/** A preferência é local e separada por conta; não modifica os dados do aplicativo. */
+export async function hasSeenTutorial(userId: string): Promise<boolean> {
+  if (!userId.trim()) throw new Error('Conta inválida.');
+  return (await AsyncStorage.getItem(`${TUTORIAL_PREFIX}${userId}`)) === 'seen';
+}
+export async function markTutorialSeen(userId: string): Promise<void> {
+  if (!userId.trim()) throw new Error('Conta inválida.');
+  await AsyncStorage.setItem(`${TUTORIAL_PREFIX}${userId}`, 'seen');
+}
