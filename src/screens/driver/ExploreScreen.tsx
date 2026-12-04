@@ -9,6 +9,7 @@ import { colors } from '../../ui/theme';
 import { Favorite, GarageGallery, useNow } from './shared';
 import { SearchFiltersPanel } from './SearchFiltersPanel';
 import { GarageMap } from './GarageMap';
+import { SharedCatalogPanel } from './SharedCatalogPanel';
 
 export function GarageCard({ garage, distance, onPress, billingMode = 'all' }: { garage: Garage; distance: number; onPress: () => void; billingMode?: SearchFilters['billingMode'] }) {
   const daily = billingMode === 'day' && garage.pricePerDay !== null;
@@ -61,6 +62,7 @@ export function ExploreScreen({ onGarage, favoritesOnly = false }: { onGarage: (
     <View style={{ gap: 8 }}><Txt variant="heading" color={headingColor}>{favoritesOnly ? 'Salvas por você' : filters.sort === 'rating' ? 'Vagas recomendadas' : filters.sort === 'price' ? 'Vagas pelo menor preço' : 'Vagas mais próximas'}</Txt><Txt variant="small" color={secondaryColor}>{garages.length} {garages.length === 1 ? 'vaga encontrada' : 'vagas encontradas'} · {filters.billingMode === 'day' ? 'valores por diária' : 'valores por hora'}</Txt></View>
     {garages.length === 0 ? <Card><Empty icon={favoritesOnly ? 'heart' : 'search'} title={favoritesOnly && !state.favorites.length ? 'Sua próxima vaga favorita' : 'Nenhuma vaga encontrada'} description={favoritesOnly && !state.favorites.length ? 'Toque no coração de uma vaga para salvá-la aqui.' : 'Experimente outro bairro, aumente a distância ou remova os filtros.'} action={<Button title="Limpar busca e filtros" variant="secondary" onPress={() => updateFilters(defaultFilters())} />} /></Card> : garages.map(garage => <GarageCard key={garage.id} garage={garage} distance={distanceKm(state.preferences.location, garage)} billingMode={filters.billingMode} onPress={() => onGarage(garage.id)} />)}
     {!favoritesOnly && nearby.length > 0 && <View style={{ gap: 10 }}><Txt variant="label" color={headingColor}>Vagas próximas de você</Txt><ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'flex-start' }}>{nearby.map(garage => <Pill key={garage.id} title={`${garage.neighborhood} · ${distanceKm(state.preferences.location, garage).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`} icon="map-pin" onPress={() => onGarage(garage.id)} />)}</ScrollView></View>}
+    {!favoritesOnly && process.env.EXPO_PUBLIC_SHARED_CATALOG_ENABLED === 'true' && <SharedCatalogPanel />}
     <Txt variant="small" color={secondaryColor}>Catálogo fictício · distâncias aproximadas. Pesquisa, favoritos e reservas funcionam offline e ficam salvos neste aparelho.</Txt>
   </Screen>;
 }

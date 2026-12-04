@@ -6,6 +6,7 @@ import { useReadyApp } from '../../state/AppProvider';
 import { Button, Card, common, Empty, Field, Header, Icon, Notice, Pill, Row, Screen, Txt } from '../../ui/components';
 import { colors } from '../../ui/theme';
 import { bookingPeriod, paymentLabels, useNow } from './shared';
+import { SharedBookingsPanel } from '../SharedBookingsPanel';
 
 const tabs: { status: BookingStatus; title: string }[] = [{ status: 'confirmed', title: 'Próximas' }, { status: 'active', title: 'Em andamento' }, { status: 'completed', title: 'Concluídas' }, { status: 'cancelled', title: 'Canceladas' }];
 export function BookingsScreen({ onBooking, onExplore }: { onBooking: (id: string) => void; onExplore: () => void }) {
@@ -16,6 +17,7 @@ export function BookingsScreen({ onBooking, onExplore }: { onBooking: (id: strin
   return <Screen testID="bookings-screen"><Header title="Minhas reservas" subtitle="Acompanhe cada parada, do início ao fim." />
     <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'flex-start' }}>{tabs.map(tab => <Pill key={tab.status} title={`${tab.title} (${mine.filter(booking => booking.status === tab.status).length})`} selected={selected === tab.status} onPress={() => setSelected(tab.status)} />)}</ScrollView>
     {bookings.length ? bookings.map(booking => <BookingCard key={booking.id} booking={booking} onPress={() => onBooking(booking.id)} />) : <Empty icon="calendar" title={selected === 'confirmed' ? 'Sua próxima vaga está esperando' : `Nenhuma reserva ${selected === 'active' ? 'em andamento' : selected === 'completed' ? 'concluída' : 'cancelada'}`} description={selected === 'confirmed' ? 'Encontre uma vaga perto do seu destino e reserve em poucos passos.' : 'As reservas aparecerão aqui quando estiverem neste status.'} action={selected === 'confirmed' ? <Button title="Encontrar uma vaga" onPress={onExplore} /> : undefined} />}
+    {process.env.EXPO_PUBLIC_SHARED_CATALOG_ENABLED === 'true' && <SharedBookingsPanel role="driver" />}
   </Screen>;
 }
 export function BookingCard({ booking, onPress }: { booking: Booking; onPress: () => void }) {
@@ -77,4 +79,3 @@ export function BookingDetail({ bookingId, onBack, onHome, justBooked = false }:
     {onHome && <Button title="Voltar ao início" variant="secondary" onPress={onHome} />}
   </Screen>;
 }
-

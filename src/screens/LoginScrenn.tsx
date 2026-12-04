@@ -5,8 +5,9 @@ import { colors } from '../ui/theme';
 
 //supabase
 import { supabase } from '../lib/supabase';
+import { authErrorMessage } from '../lib/authErrors';
 
-type LoginScreenProps = { onBack: () => void; onLogin: (account: { name: string; email: string }) => void; onCreateAccount: () => void };
+type LoginScreenProps = { onBack: () => void; onLogin: (account: { name: string; email: string }) => void; onCreateAccount: () => void; onRecovery?: () => void };
 
 function LoginPassword({ value, visible, error, onChange, onToggle, onSubmit, inputRef }: { value: string; visible: boolean; error: string; onChange: (value: string) => void; onToggle: () => void; onSubmit: () => void; inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null> }) {
 	const revealFocused = useKeyboardScroll();
@@ -20,7 +21,7 @@ function LoginPassword({ value, visible, error, onChange, onToggle, onSubmit, in
 	</View>;
 }
 
-export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenProps) {
+export function LoginScreen({ onBack, onLogin, onCreateAccount, onRecovery }: LoginScreenProps) {
 	const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
@@ -36,8 +37,8 @@ export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenPro
 		const normalizedEmail = email.trim().toLowerCase();
 		const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
 
-	 	setEmailError(validEmail ? '' : 'Informe um e-mail válido.');
-	 	setPasswordError(password.trim() ? '' : 'Informe sua senha.');
+		setEmailError(validEmail ? '' : 'Informe um e-mail válido.');
+		setPasswordError(password.trim() ? '' : 'Informe sua senha.');
 
 		if (!validEmail || !password) return;
 
@@ -51,8 +52,8 @@ export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenPro
 
 			if (error) {
 				Alert.alert (
-					'Não foi possível entrar', 
-					'Confira seu e-mail e sua senha. Se acabou de criar a conta, confirme seu e-mail antes de entrar.'
+					'Não foi possível entrar',
+					authErrorMessage(error, 'login')
 				); return;
 			}
 			const metadataName = data.user?.user_metadata?.full_name;
@@ -92,7 +93,7 @@ export function LoginScreen({ onBack, onLogin, onCreateAccount }: LoginScreenPro
 		<View style={{ gap: 16 }}>
 			<Field label="E-mail" value={email} onChangeText={value => { setEmail(value); setEmailError(''); }} error={emailError} placeholder="voce@exemplo.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoCorrect={false} returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => passwordRef.current?.focus()} scrollTarget={passwordRef} />
 			<LoginPassword inputRef={passwordRef} value={password} visible={passwordVisible} error={passwordError} onChange={value => { setPassword(value); setPasswordError(''); }} onToggle={() => setPasswordVisible(value => !value)} onSubmit={submit} />
-			<Pressable accessibilityRole="button" onPress={explainUnavailable} style={styles.textLink}><Txt variant="label" color={colors.primary}>Esqueci minha senha</Txt></Pressable>
+			<Pressable accessibilityRole="button" onPress={onRecovery ?? explainUnavailable} style={styles.textLink}><Txt variant="label" color={colors.primary}>Esqueci minha senha</Txt></Pressable>
 			<Button title={loading? 'Entrando...' : 'Entrar'} icon="log-in" onPress={submit} testID="login-submit" disabled={loading} />
 		</View>
 		<Row style={styles.signup}><Txt color={colors.muted}>Ainda não tem uma conta?</Txt><Pressable accessibilityRole="button" onPress={onCreateAccount}><Txt variant="label" color={colors.primary}>Criar uma conta</Txt></Pressable></Row>

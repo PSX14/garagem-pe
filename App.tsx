@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, BackHandler, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Role } from './src/domain/types';
@@ -9,6 +9,10 @@ import { EarningsScreen, GarageEditor, OwnerBookings, OwnerDashboard, OwnerGarag
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { TutorialScreen } from './src/screens/TutorialScreen';
+import { PasswordRecoveryScreen } from './src/screens/PasswordRecoveryScreen';
+import { PasswordRecoveryOtpScreen } from './src/screens/PasswordRecoveryOtpScreen';
+import { passwordRecovery } from './src/lib/passwordRecoveryClient';
+import { otpPasswordRecovery } from './src/lib/passwordRecoveryOtpClient';
 import { hasSeenTutorial, markTutorialSeen } from './src/state/accountStorage';
 import { Button, Empty, Icon, Screen, Txt } from './src/ui/components';
 import { colors } from './src/ui/theme';
@@ -79,7 +83,7 @@ function TutorialGate({ userId }: { userId: string }) {
   if (visible === null) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
   return visible ? <SafeAreaView style={styles.root}><StatusBar style="dark" /><TutorialScreen onFinish={finish} /></SafeAreaView> : <Navigation onTutorial={() => setVisible(true)} />;
 }
-function Root({ user }: { user: User | null }) {
+function Root({ user, onRecovery }: { user: User | null; onRecovery?: () => void }) {
   const { state, loading, error, reload, restore, dispatch } = useApp();
   const [profileError, setProfileError] = useState<string | null>(null);
   const [initializedUser, setInitializedUser] = useState<string | null>(null);
@@ -101,16 +105,40 @@ function Root({ user }: { user: User | null }) {
   if (profileError) return <SafeAreaView style={styles.root}><Screen><Empty icon="alert-circle" title="Não foi possível atualizar o perfil" description={profileError} /><Button title="Tentar novamente" onPress={() => { setProfileError(null); reload(); }} /></Screen></SafeAreaView>;
   if (loading || needsProfileUpdate) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
   if (error || !state) return <SafeAreaView style={styles.root}><Screen><Empty icon="alert-circle" title="Seus dados precisam de atenção" description={error ?? 'Não foi possível carregar a demonstração.'} /><Button title="Tentar novamente" onPress={reload} /><Button title="Restaurar demonstração" variant="danger" onPress={() => Alert.alert('Restaurar seus dados?', 'Os dados atuais serão substituídos pelos dados de demonstração. Uma cópia de dados corrompidos, quando encontrada, é preservada pelo serviço local.', [{ text: 'Manter', style: 'cancel' }, { text: 'Restaurar', style: 'destructive', onPress: () => { void restore().catch(reason => Alert.alert('Erro ao restaurar', reason.message)); } }])} /></Screen></SafeAreaView>;
-  return user && state.onboarded ? <TutorialGate key={user.id} userId={user.id} /> : <SafeAreaView style={styles.root}><WelcomeScreen /></SafeAreaView>;
+  return user && state.onboarded ? <TutorialGate key={user.id} userId={user.id} /> : <SafeAreaView style={styles.root}><WelcomeScreen onRecovery={onRecovery} /></SafeAreaView>;
 }
 function AuthenticatedApp() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [recoveryMode, setRecoveryMode] = useState<'request' | 'loading' | 'reset' | null>(null);
+  const [otpRecoveryVisible, setOtpRecoveryVisible] = useState(false);
+  const lastRecoveryUrl = useRef<string | null>(null);
+  // Habilitar somente após configurar redirect, criptografia S256 e testar no aparelho.
+  const recoveryEnabled = process.env.EXPO_PUBLIC_PASSWORD_RECOVERY_ENABLED === 'true';
+  const otpRecoveryEnabled = process.env.EXPO_PUBLIC_PASSWORD_RECOVERY_OTP_ENABLED === 'true';
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
     return () => subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (!recoveryEnabled) return;
+    let active = true;
+    const handle = (url: string | null | undefined) => {
+      if (!url || !/^garagempe:\/\/redefinir-senha(?:[/?#]|$)/i.test(url) || lastRecoveryUrl.current === url) return;
+      lastRecoveryUrl.current = url;
+      setRecoveryMode('loading');
+      void passwordRecovery.openCallback(url).then(() => { if (active) setRecoveryMode('reset'); }).catch(() => {
+        if (active) { lastRecoveryUrl.current = null; setRecoveryMode(null); Alert.alert('Não foi possível validar o link', 'Confira sua conexão e, se necessário, solicite outro link no mesmo aparelho.'); }
+      });
+    };
+    const subscription = Linking.addEventListener('url', event => handle(event.url));
+    void Linking.getInitialURL().then(handle).catch(() => undefined);
+    return () => { active = false; subscription.remove(); };
+  }, [recoveryEnabled]);
   if (user === undefined) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Preparando sua próxima parada…</Txt></View>;
-  return <AppProvider key={user?.id ?? 'guest'} userId={user?.id ?? null}><Root user={user} /></AppProvider>;
+  if (otpRecoveryVisible) return <SafeAreaView style={styles.root}><PasswordRecoveryOtpScreen onBack={() => { void otpPasswordRecovery.cancel().catch(() => undefined); setOtpRecoveryVisible(false); }} onRequest={otpPasswordRecovery.request} onVerify={otpPasswordRecovery.verify} onUpdate={otpPasswordRecovery.updatePassword} /></SafeAreaView>;
+  if (recoveryMode === 'loading') return <View style={styles.loading}><ActivityIndicator size="large" color={colors.primary} /><Txt variant="label">Validando o link…</Txt></View>;
+  if (recoveryMode) return <SafeAreaView style={styles.root}><PasswordRecoveryScreen mode={recoveryMode} onBack={() => { void passwordRecovery.cancel().catch(() => undefined); setRecoveryMode(null); }} onRequest={passwordRecovery.request} onUpdate={passwordRecovery.updatePassword} /></SafeAreaView>;
+  return <AppProvider key={user?.id ?? 'guest'} userId={user?.id ?? null}><Root user={user} onRecovery={otpRecoveryEnabled ? () => setOtpRecoveryVisible(true) : recoveryEnabled ? () => setRecoveryMode('request') : undefined} /></AppProvider>;
 }
 export default function App() { return <SafeAreaProvider><StatusBar style="dark" /><AuthenticatedApp /></SafeAreaProvider>; }
 const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.background }, flex: { flex: 1 }, loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 15 }, tabs: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingTop: 8, paddingBottom: 7 }, tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3 }, tabIcon: { minWidth: 46, height: 30, borderRadius: 12, alignItems: 'center', justifyContent: 'center' } });

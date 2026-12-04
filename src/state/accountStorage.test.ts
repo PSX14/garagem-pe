@@ -39,6 +39,18 @@ test('mantém estados separados entre contas', async () => {
   expect((await loadAccountState('segunda'))?.profile.name).toBe('Hirla Andrade');
 });
 
+test('preserva o ponto privado somente no estado da conta que o salvou', async () => {
+  const state = createInitialState();
+  const garage = state.garages[0];
+  if (!garage) throw new Error('Vaga de teste ausente.');
+  const point = { latitude: -8.076543, longitude: -34.876543, provider: 'openstreetmap' as const };
+  state.garages[0] = { ...garage, privateLocation: point };
+  await persistAccountState('conta-a', state);
+  await persistAccountState('conta-b', createInitialState());
+  expect((await loadAccountState('conta-a'))?.garages[0]?.privateLocation).toEqual(point);
+  expect((await loadAccountState('conta-b'))?.garages[0]?.privateLocation).toBeUndefined();
+});
+
 test('não substitui dados inválidos de uma conta', async () => {
   const key = '@garagem-pe/account/v1/conta';
   await AsyncStorage.setItem(key, '{inválido');

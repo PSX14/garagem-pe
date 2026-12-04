@@ -21,4 +21,3 @@ jest.mock('@supabase/supabase-js', () => ({
     from: jest.fn(),
   })),
 }));
-

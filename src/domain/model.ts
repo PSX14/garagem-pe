@@ -107,6 +107,43 @@ export function transition(state: AppState, action: Action): AppState {
       }
       return { ...state, garages: existing ? state.garages.map((item) => item.id === action.id ? garage : item) : [...state.garages, garage] };
     }
+    case 'backupGaragePhotos': {
+      requireCondition(state.role === 'owner', 'Alterne para o modo Proprietário para guardar as fotos.');
+      const garage = state.garages.find(item => item.id === action.garageId);
+      requireCondition(garage?.ownerId === 'local', 'Você só pode guardar fotos da sua vaga.');
+      requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(action.accountId)
+        && /^[a-zA-Z0-9_-]{1,128}$/.test(garage.id), 'Conta ou vaga inválida.');
+      const prefix = `${action.accountId}/${garage.id}/`;
+      requireCondition(Array.isArray(action.paths) && action.paths.length >= 3 && action.paths.length <= 5
+        && new Set(action.paths).size === action.paths.length && action.paths.every(path => typeof path === 'string'
+          && path.startsWith(prefix) && /^[a-zA-Z0-9_-]+\.(jpe?g|png|webp|heic|heif)$/i.test(path.slice(prefix.length))), 'Fotos remotas inválidas.');
+      requireCondition(Array.isArray(action.localUris) && action.localUris.length === garage.photos.length
+        && action.localUris.length === action.paths.length && action.localUris.every((uri, index) => uri === garage.photos[index]), 'As fotos foram alteradas durante o envio. Tente novamente.');
+      requireCondition(Number.isFinite(Date.parse(action.savedAt)), 'Data da cópia inválida.');
+      const photoBackup = { accountId: action.accountId, paths: [...action.paths], localUris: [...action.localUris], savedAt: action.savedAt };
+      const sameBackup = garage.photoBackup?.accountId === action.accountId
+        && garage.photoBackup.paths.length === action.paths.length
+        && garage.photoBackup.paths.every((path, index) => path === action.paths[index])
+        && garage.photoBackup.localUris.every((uri, index) => uri === action.localUris[index]);
+      const history = garage.photoBackupHistory ?? [];
+      requireCondition(sameBackup || !garage.photoBackup || history.length < 50, 'O histórico de cópias está cheio. Nenhuma cópia foi substituída.');
+      const photoBackupHistory = garage.photoBackup && !sameBackup ? [...history, garage.photoBackup] : history;
+      return { ...state, garages: state.garages.map(item => item.id === garage.id ? { ...item, photoBackup, photoBackupHistory } : item) };
+    }
+    case 'restoreGaragePhotos': {
+      requireCondition(state.role === 'owner', 'Alterne para o modo Proprietário para recuperar as fotos.');
+      const garage = state.garages.find(item => item.id === action.garageId);
+      requireCondition(garage?.ownerId === 'local' && garage.photoBackup?.accountId === action.accountId, 'Não há cópia disponível para esta vaga e conta.');
+      const backup = garage.photoBackup;
+      const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item, index) => item === b[index]);
+      requireCondition(same(backup.paths, action.expectedPaths) && same(backup.localUris, action.expectedLocalUris)
+        && same(garage.photos, action.expectedLocalUris), 'As fotos foram alteradas. Nenhuma foto foi substituída.');
+      requireCondition(Array.isArray(action.restoredUris) && action.restoredUris.length === backup.paths.length
+        && new Set(action.restoredUris).size === action.restoredUris.length
+        && action.restoredUris.every(uri => typeof uri === 'string' && uri.startsWith('file:///')), 'Fotos recuperadas inválidas.');
+      const photos = [...action.restoredUris];
+      return { ...state, garages: state.garages.map(item => item.id === garage.id ? { ...item, photos, photoBackup: { ...backup, localUris: [...photos] } } : item) };
+    }
     case 'toggleGarage': {
       requireCondition(state.role === 'owner', 'Alterne para o modo Proprietário para ativar ou pausar uma vaga.');
       const garage = state.garages.find((item) => item.id === action.id);

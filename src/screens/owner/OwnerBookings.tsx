@@ -5,6 +5,7 @@ import type { BookingStatus } from '../../domain/types';
 import { useReadyApp } from '../../state/AppProvider';
 import { Card, common, Empty, Header, Notice, Pill, Screen, Txt } from '../../ui/components';
 import { BookingCard } from './OwnerShared';
+import { SharedBookingsPanel } from '../SharedBookingsPanel';
 
 const statuses: BookingStatus[] = ['confirmed', 'active', 'completed', 'cancelled'];
 
@@ -20,5 +21,6 @@ export function OwnerBookings({ onBooking }: { onBooking: (id: string) => void }
     <Txt variant="label">{bookings.length} {bookings.length === 1 ? 'reserva' : 'reservas'} · {statusLabels[status].toLowerCase()}</Txt>
     {!bookings.length ? <Card><Empty icon="calendar" title="Sua agenda, organizada" description={`Você ainda não tem reservas com status ${statusLabels[status].toLowerCase()}. Escolha outro status para consultar o histórico.`} /></Card> : bookings.map(booking => <BookingCard key={booking.id} booking={booking} onPress={() => onBooking(booking.id)} />)}
     <Notice>Abra uma reserva concluída para avaliar o motorista. A comissão é de 15% e seu repasse líquido é de 85%, sempre simulados.</Notice>
+    {process.env.EXPO_PUBLIC_SHARED_CATALOG_ENABLED === 'true' && <SharedBookingsPanel role="owner" />}
   </Screen>;
 }

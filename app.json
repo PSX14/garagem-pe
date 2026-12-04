@@ -29,6 +29,15 @@
       "@react-native-community/datetimepicker",
       "expo-font",
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Permita que o Garagem PE mostre vagas próximas. Você também pode escolher um bairro."
@@ -52,4 +61,3 @@
     }
   }
 }
-

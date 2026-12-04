@@ -103,8 +103,14 @@ export function AppProvider({ children, userId }: React.PropsWithChildren<{ user
   const dispatch = useCallback((action: Action) => {
     const task = queue.current.then(async () => {
       if (!stateRef.current) throw new Error('Seus dados ainda estão carregando.');
+      if ((action.type === 'backupGaragePhotos' || action.type === 'restoreGaragePhotos') && action.accountId !== userId) throw new Error('A conta mudou. Nenhuma cópia foi associada.');
       const next = transition(stateRef.current, action);
       if (!userId) throw new Error('Entre na sua conta para salvar dados.');
+      if (action.type === 'restoreGaragePhotos') {
+        if (await getRemoteUserId() !== userId) throw new Error('A conta mudou. Nenhuma foto foi substituída.');
+        await backupBeforeRemoteRestore(stateRef.current, userId);
+        if (await getRemoteUserId() !== userId) throw new Error('A conta mudou. Nenhuma foto foi substituída.');
+      }
       await persistAccountState(userId, next);
       stateRef.current = next;
       setState(next);

@@ -2,7 +2,7 @@
 
 > **Atualização da versão:** este README contém instruções históricas da versão demonstrativa. A versão atual usa Expo SDK 58 e Supabase para cadastro, login e sincronização de uma cópia do estado por conta. Antes de iniciar, copie `.env.example` para `.env` e informe a URL do projeto e a chave pública publishable/anon. Nunca coloque uma chave secret ou service_role no aplicativo. As capturas e resultados de setembro documentam uma versão anterior e precisam ser repetidos na versão atual.
 
-> **Limite atual:** cada conta possui sua própria cópia de dados. Uma vaga cadastrada ainda não aparece para outras contas, e as reservas não avisam outro proprietário. As fotos ficam no aparelho; a cópia remota do estado não transfere os arquivos de imagem. O catálogo e as reservas compartilhadas estão em desenvolvimento.
+> **Limite atual:** cada conta possui sua própria cópia de dados. Uma vaga cadastrada ainda não aparece para outras contas, e as reservas não avisam outro proprietário. Fotos ficam no aparelho e podem ter uma cópia privada enviada explicitamente pelo proprietário; a sincronização do estado, por si só, não transfere os arquivos. O catálogo e as reservas compartilhadas estão em desenvolvimento e desativados.
 
 **Estacione fácil. Ganhe com seu espaço.**
 
@@ -18,7 +18,7 @@ O projeto contém as principais telas dos modos motorista e proprietário, formu
 
 Para começar no PowerShell, abra a pasta que contém `package.json`, configure o `.env`, execute `npm.cmd ci` e `npm.cmd start`, e abra o QR Code no Expo Go para Android compatível com SDK 58.
 
-**APK Android:** a versão de demonstração gerada instalou, mas fechou imediatamente ao abrir no celular testado. Ela está em correção e não deve ser considerada funcional para entrega. As [instruções e limitações](outputs/INSTALACAO-ANDROID.md) serão atualizadas após a correção.
+**APK Android:** uma compilação anterior fechava ao abrir. Uma versão corrigida foi instalada e abriu no celular em 02/12/2026, mas não houve confirmação de login, reserva ou persistência nesse APK. Ela também não inclui as alterações locais posteriores. Consulte as [instruções e limitações](outputs/INSTALACAO-ANDROID.md) e gere uma nova compilação antes de testar o código atual como APK.
 
 **PowerShell:** se aparecer bloqueio de `npm.ps1` ou `npx.ps1`, use `npm.cmd` e `npx.cmd` nos comandos deste guia, por exemplo `npm.cmd ci` e `npm.cmd start`.
 

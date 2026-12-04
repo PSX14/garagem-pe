@@ -3,6 +3,7 @@ import { Alert, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-n
 import { BrandLogo, Button, Field, GarageArt, Icon, Screen, Txt, useKeyboardScroll } from '../ui/components';
 import { colors } from '../ui/theme';
 import {supabase} from '../lib/supabase';
+import { authErrorMessage } from '../lib/authErrors';
 
 type CadastroScreenProps = { onBack: () => void };
 type FormField = 'name' | 'email' | 'phone' | 'password' | 'confirmation';
@@ -103,13 +104,13 @@ async function submit() {
     });
 
     if (error) {
-      Alert.alert('Não foi possível criar a conta', error.message);
+      Alert.alert('Não foi possível criar a conta', authErrorMessage(error, 'signup'));
       return;
     }
 
     Alert.alert(
       'Cadastro iniciado!',
-      'Se a confirmação por e-mail estiver habilitada, confira sua caixa de entrada e confirme seu endereço antes de entrar.',
+      'Se a confirmação por e-mail estiver habilitada, confira sua caixa de entrada e a pasta de spam. Se você já tinha uma conta com este e-mail, entre com a senha cadastrada anteriormente.',
       [{ text: 'Ir para o login', onPress: onBack }],
     );
   } catch {

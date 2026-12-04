@@ -38,4 +38,3 @@ const styles = StyleSheet.create({
   remove: { minHeight: 48, borderRadius: 12, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   summary: { minHeight: 52, padding: 14, backgroundColor: colors.white, borderColor: colors.line, borderWidth: 1, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
-
