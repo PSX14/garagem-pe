@@ -84,10 +84,17 @@ export function validateGarage(input: GarageInput, options?: { allowLegacyPhotos
   requireCondition(rules.length >= 5 && rules.length <= 1000, 'Informe regras de utilização com 5 a 1.000 caracteres.');
   requireCondition(accessInstructions.length >= 5 && accessInstructions.length <= 1000, 'Informe instruções de acesso com 5 a 1.000 caracteres.');
   validateCoordinates(input);
+  if (input.privateLocation !== undefined) {
+    requireCondition(input.privateLocation !== null && typeof input.privateLocation === 'object', 'Localização privada inválida.');
+    validateCoordinates(input.privateLocation);
+    requireCondition(input.privateLocation.provider === 'google' || input.privateLocation.provider === 'openstreetmap', 'Origem da localização inválida.');
+    requireCondition(input.privateLocation.placeId === undefined || (typeof input.privateLocation.placeId === 'string' && input.privateLocation.placeId.length > 0 && input.privateLocation.placeId.length <= 256), 'Identificador de endereço inválido.');
+  }
   return { name, neighborhood, address, description, approximateAddress, complement, landmark, rules, accessInstructions,
     pricePerHour: input.pricePerHour, pricePerDay: input.pricePerDay, capacity: input.capacity, latitude: input.latitude, longitude: input.longitude,
     spaceType: input.spaceType, width: input.width, length: input.length, authorized: true,
-    amenities: [...new Set(input.amenities)], vehicleTypes: [...new Set(input.vehicleTypes)], photos: [...new Set(input.photos)], availability: validateAvailability(input.availability) };
+    amenities: [...new Set(input.amenities)], vehicleTypes: [...new Set(input.vehicleTypes)], photos: [...new Set(input.photos)], availability: validateAvailability(input.availability),
+    ...(input.privateLocation ? { privateLocation: { ...input.privateLocation } } : {}) };
 }
 export function validateFilters(filters: SearchFilters): SearchFilters {
   requireCondition(typeof filters.query === 'string' && filters.query.length <= 180, 'A pesquisa deve ter até 180 caracteres.');
@@ -105,4 +112,3 @@ export function validatePreferences(preferences: Preferences): Preferences {
   requireCondition(typeof preferences.location.label === 'string' && preferences.location.label.trim().length >= 2 && preferences.location.label.length <= 180, 'Informe uma localização selecionada válida.');
   return { view: preferences.view, location: { ...preferences.location, label: preferences.location.label.trim() } };
 }
-

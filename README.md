@@ -2,6 +2,8 @@
 
 > **Atualização da versão:** este README contém instruções históricas da versão demonstrativa. A versão atual usa Expo SDK 58 e Supabase para cadastro, login e sincronização de uma cópia do estado por conta. Antes de iniciar, copie `.env.example` para `.env` e informe a URL do projeto e a chave pública publishable/anon. Nunca coloque uma chave secret ou service_role no aplicativo. As capturas e resultados de setembro documentam uma versão anterior e precisam ser repetidos na versão atual.
 
+> **Limite atual:** cada conta possui sua própria cópia de dados. Uma vaga cadastrada ainda não aparece para outras contas, e as reservas não avisam outro proprietário. Fotos ficam no aparelho e podem ter uma cópia privada enviada explicitamente pelo proprietário; a sincronização do estado, por si só, não transfere os arquivos. O catálogo e as reservas compartilhadas estão em desenvolvimento e desativados.
+
 **Estacione fácil. Ganhe com seu espaço.**
 
 Integrantes: Gabriel Santos e Hirla de Andrade. Consulte a [tabela de testes](outputs/ENTREGA-FINAL-TESTES.md) e o [roteiro de apresentação](outputs/ROTEIRO-APRESENTACAO.md).
@@ -16,7 +18,7 @@ O projeto contém as principais telas dos modos motorista e proprietário, formu
 
 Para começar no PowerShell, abra a pasta que contém `package.json`, configure o `.env`, execute `npm.cmd ci` e `npm.cmd start`, e abra o QR Code no Expo Go para Android compatível com SDK 58.
 
-**APK Android:** a versão de demonstração gerada instalou, mas fechou imediatamente ao abrir no celular testado. Ela está em correção e não deve ser considerada funcional para entrega. As [instruções e limitações](outputs/INSTALACAO-ANDROID.md) serão atualizadas após a correção.
+**APK Android:** uma compilação anterior fechava ao abrir. Uma versão corrigida foi instalada e abriu no celular em 02/12/2026, mas não houve confirmação de login, reserva ou persistência nesse APK. Ela também não inclui as alterações locais posteriores. Consulte as [instruções e limitações](outputs/INSTALACAO-ANDROID.md) e gere uma nova compilação antes de testar o código atual como APK.
 
 **PowerShell:** se aparecer bloqueio de `npm.ps1` ou `npx.ps1`, use `npm.cmd` e `npx.cmd` nos comandos deste guia, por exemplo `npm.cmd ci` e `npm.cmd start`.
 
@@ -88,7 +90,7 @@ O coração salva favoritos. Busca, filtros e preferências são persistidos. A 
 1. Em **Perfil**, selecione **Proprietário**.
 2. No **Painel**, consulte ganhos líquidos concluídos, reservas do mês, ocupação simulada, próxima reserva, vagas ativas, histórico e repasses previstos.
 3. Toque em **Cadastrar vaga** e percorra as quatro etapas: localização e apresentação, estrutura do espaço, fotos/preço/horários/regras e revisão final com acesso e responsabilidade. Os dados ficam no formulário ao avançar ou voltar; cada etapa valida seus campos.
-4. Selecione de três a cinco fotografias diferentes do aparelho. Confirme a declaração de responsabilidade e de autorização do proprietário e, quando necessário, do condomínio antes de publicar.
+4. Selecione de três a cinco fotografias diferentes do aparelho. Confirme a declaração de responsabilidade e de autorização do proprietário e, quando necessário, do condomínio antes de salvar. Nesta versão, a vaga ainda não é publicada para outras contas.
 5. Em **Vagas**, abra o anúncio, edite informações e pause ou reative a disponibilidade. Alterações que contrariem reservas já confirmadas são validadas.
 6. Em **Reservas**, consulte somente as reservas das suas vagas, registre chegada/saída e avalie motoristas depois da conclusão.
 7. Em **Ganhos**, filtre por mês, situação e vaga. O gráfico de barras nativo e o histórico mostram bruto, comissão e líquido. Reservas canceladas ficam fora dos ganhos.
@@ -117,9 +119,11 @@ Pix, cartão e dinheiro são **rótulos de simulação**. O aplicativo não soli
 
 O primeiro uso cria oito anúncios fictícios em Boa Viagem, Recife Antigo, Ilha do Leite, Derby, Madalena, Casa Forte, Graças e Várzea. Há perfis demonstrativos de motorista e proprietário, dois veículos, reservas em diferentes situações e uma vaga do proprietário local. Pessoas, placas, endereços e experiências são demonstrativos; não se deve dirigir aos pontos exibidos como se fossem vagas reais.
 
-`src/state/persistence.ts` centraliza AsyncStorage. O estado versão 2 inclui perfis, modo, vagas, veículos, reservas, avaliações, favoritos, filtros e preferências. O provider serializa as alterações e confirma o sucesso depois de persistir. Os dados iniciais não são recriados a cada abertura.
+O estado versão 2 inclui perfis, modo, vagas, veículos, reservas, avaliações, favoritos, filtros e preferências. `src/state/accountStorage.ts` separa os dados locais por conta; `src/state/persistence.ts` valida o estado e guarda cópias de segurança. O provider serializa as alterações e confirma o sucesso depois de persistir. Os dados iniciais não são recriados a cada abertura.
 
-Há validação do conteúdo lido, migração da versão inicial e recuperação de falhas. Dados corrompidos geram uma mensagem e têm uma cópia local preservada quando possível; a restauração requer ação explícita. A migração mantém anúncios antigos do proprietário pausados até confirmar a autorização que não existia no formato anterior.
+Os dados de versões anteriores permanecem na chave local antiga. Em **Perfil → Importar dados da versão anterior**, a pessoa deve confirmar que esses dados pertencem à conta; o estado atual é guardado antes da importação e a sincronização fica pausada. A importação não apaga a chave antiga. O arquivo local da conta é validado ao carregar; se estiver inválido, o aplicativo avisa e não o substitui silenciosamente.
+
+Ao detectar diferenças entre a cópia do aparelho e a cópia remota, o aplicativo pausa a sincronização. A pessoa pode recarregar e comparar, escolher a cópia da conta ou enviar a cópia do aparelho após confirmação. Antes de substituir uma cópia, o aplicativo guarda a outra localmente; em **Perfil → Recuperar última cópia local** é possível recuperar o backup mais recente associado à conta neste aparelho. As fotos referenciadas pela cópia de outro aparelho podem não estar disponíveis. As verificações automáticas cobrem esses caminhos; a sincronização concorrente real e a recuperação em diferentes aparelhos ainda precisam de teste no Expo Go.
 
 Em **Perfil → Restaurar dados demonstrativos**, a confirmação substitui os dados atuais pelos dados fictícios iniciais. Reservas, anúncios, avaliações, veículos e preferências alterados deixam de fazer parte da demonstração restaurada.
 
@@ -164,12 +168,14 @@ src/
     validation.ts               Validações tipadas
   state/
     AppProvider.tsx             Context e fila de alterações persistidas
-    persistence.ts              AsyncStorage, versionamento e migração
+    accountStorage.ts           Dados locais separados por conta e importação antiga
+    persistence.ts              Validação do estado e cópias locais de segurança
+    remoteState.ts              Sincronização por conta e revisão condicional
   services/
     location.ts                 Localização opcional e bairros manuais
     photos.ts                   Seleção, cópia e limpeza de fotos locais
   screens/
-    WelcomeScreen.tsx           Apresentação e entrada demonstrativa
+    WelcomeScreen.tsx           Apresentação e entrada por conta
     ProfileScreen.tsx           Perfis, modos, veículos e restauração
     driver/                     Explorar, mapa, detalhes e reservas
     owner/                      Painel, cadastro, vagas, reservas e ganhos
@@ -224,11 +230,12 @@ Os testes cobrem preço/duração, comissão/líquido, conflitos, disponibilidad
 
 ## Limitações e evolução
 
-Este protótipo mantém dados no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização remota pode falhar sem impedir a operação local e não há resolução de conflitos entre aparelhos. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
+Este protótipo mantém dados por conta no aparelho e tenta guardar uma cópia do estado na conta autenticada. Essa cópia não constitui um catálogo compartilhado entre contas: vagas e reservas de pessoas diferentes ainda não são integradas em tempo real. Fotos são locais ao aparelho. A sincronização pode ser pausada após falha ou conflito; a resolução exige escolha explícita e ainda precisa ser validada com sessões reais. Não há confirmação de identidade ou propriedade, mensageria, notificações remotas, suporte operacional, seguro, geocodificação ou navegação viária própria.
+
+A tabela remota normalizada `garages` é reservada para evolução e sua leitura está restrita ao proprietário, pois contém endereço e instruções privados. O aplicativo atual usa `app_states` por conta e não consulta essa tabela. Para disponibilizar um catálogo entre contas, será necessário separar os dados públicos aproximados dos dados privados e definir regras de acesso para cada fluxo.
 
 O armazenamento acadêmico não substitui proteção de dados e controle de acesso de um produto comercial. Use informações fictícias. Desinstalar ou limpar os dados do ambiente Expo Go pode remover cadastros e fotos locais. A orientação principal é retrato e o alvo de validação é Android; a presença de iOS no manifesto não representa uma validação em iPhone.
 
 O painel financeiro e a ocupação são simulações calculadas a partir das reservas locais. Os ganhos concluídos e previstos são separados, os meses usam a entrada da reserva no fuso de Recife e não existe repasse financeiro real.
 
 Uma versão comercial exigiria um escopo separado: pesquisa com usuários e acessibilidade em aparelhos reais, validação da autorização dos espaços, autenticação e permissões auditáveis, sincronização e concorrência entre dispositivos, proteção e ciclo de vida dos dados, moderação e suporte, observabilidade, testes de carga e distribuição assinada. Qualquer integração financeira demandaria definição de responsabilidades e um provedor apropriado; não faz parte deste repositório.
-

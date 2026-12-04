@@ -2,7 +2,7 @@
 
 O APK é uma versão de demonstração instalável diretamente no Android, sem precisar abrir o Expo Go. Sua geração usa o perfil `preview` do EAS Build e mantém o pagamento simulado.
 
-**APK em correção:** o arquivo gerado em 27/11/2026 instalou no celular testado, mas fechou imediatamente ao abrir. Ainda não é uma versão funcional para entrega; uma nova versão será disponibilizada após identificar e corrigir a causa.
+**Estado do APK:** uma compilação anterior instalou, mas fechou ao abrir. Em 02/12/2026, o APK corrigido `36739b21-1495-4d32-858b-fbdbe9f95a7b` foi instalado como atualização e o usuário confirmou que abriu. Login, reserva e persistência após reinício não foram confirmados nesse APK. Ele não inclui as alterações locais posteriores; para avaliá-las, é necessário gerar e testar uma nova compilação.
 
 ## Instalar no celular
 
@@ -20,7 +20,6 @@ O APK é uma versão de demonstração instalável diretamente no Android, sem p
 
 ## Limitações conhecidas
 
-Vagas e reservas ainda não são compartilhadas automaticamente entre contas; dados locais não estão isolados por usuário, e fotos ficam no aparelho. Evite trocar de conta no mesmo dispositivo até a correção. Não existe cobrança ou repasse real. Os documentos da reserva são apenas uma demonstração, sem assinatura do proprietário ou revisão jurídica. A versão APK usa o mapa esquemático local.
+Vagas e reservas ainda não são compartilhadas automaticamente entre contas. O código atual mantém o estado local separado por conta e oferece uma cópia privada de fotos por ação explícita do proprietário; isso não confirma que uma compilação anterior contenha todas as alterações ou que a recuperação de fotos tenha sido testada em outro aparelho. Não existe cobrança ou repasse real. Os documentos da reserva são apenas uma demonstração, sem assinatura do proprietário ou revisão jurídica. O perfil de APK configurado usa o mapa esquemático local.
 
 O APK tem armazenamento próprio, separado do Expo Go. Não desinstale nem limpe dados esperando preservação local. Atualizações sobre uma instalação existente exigem o mesmo identificador Android e assinatura compatível.
-

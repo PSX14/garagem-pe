@@ -78,7 +78,7 @@ export function BookingForm({ garageId, onBack, onBooked }: { garageId: string; 
       onBooked(submittedId);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível reservar. Tente novamente.'); }
   }
-  return <Screen testID="booking-form"><Header title="Confirmar reserva" back={onBack} /><View style={{ gap: 5 }}><Txt variant="title" style={{ fontSize: 29, lineHeight: 35 }}>Revise os detalhes</Txt><Txt color={colors.muted}>Sua vaga ficará reservada após a confirmação.</Txt></View>
+  return <Screen testID="booking-form"><Header title="Confirmar reserva" back={onBack} /><View style={{ gap: 5 }}><Txt variant="title" style={{ fontSize: 29, lineHeight: 35 }}>Revise os detalhes</Txt><Txt color={colors.muted}>A confirmação cria uma reserva simulada na sua conta. Ela não avisa outro proprietário nem garante uma vaga real.</Txt></View>
     <Card><Row style={{ alignItems: 'center' }}><View style={{ width: 85 }}><GarageGallery garage={garage} compact /></View><View style={{ flex: 1, gap: 5 }}><Txt variant="label" style={{ fontSize: 16 }}>{garage.name}</Txt><Txt variant="small" color={colors.muted}>{garage.neighborhood} · {garage.approximateAddress}</Txt><Row><Icon name="star" size={14} color={colors.success} /><Txt variant="small" color={colors.successText}>{garage.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · Vaga privada</Txt></Row><Txt variant="label" color={colors.primary}>{money(garage.pricePerHour)}/h</Txt></View></Row></Card>
     <Card><Txt variant="heading">Data e horário</Txt><ScheduleRow label="entrada" value={schedule.start} onDate={() => setPicker('startDate')} onTime={() => setPicker('startTime')} /><ScheduleRow label="saída" value={schedule.end} onDate={() => setPicker('endDate')} onTime={() => setPicker('endTime')} />
       <View style={common.wrap}>{[1, 2, 4, 8, 24].map(value => <Pill key={value} title={`Ficar ${value}h`} selected={hours === value} onPress={() => setSchedule(current => ({ ...current, end: new Date(current.start.getTime() + value * 3600000) }))} />)}</View>
@@ -97,4 +97,3 @@ export function BookingForm({ garageId, onBack, onBooked }: { garageId: string; 
   </Screen>;
 }
 const styles = StyleSheet.create({ dateControl: { padding: 12, minHeight: 65, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.background, gap: 5 } });
-

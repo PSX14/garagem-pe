@@ -6,6 +6,7 @@ import type { AppState, Booking, Garage, Profile, Review, Vehicle } from '../dom
 export const STORAGE_KEY = '@garagem-pe/state/v2';
 export const LEGACY_KEY = '@garagem-pe/state/v1';
 export const BACKUP_KEY = '@garagem-pe/state/corrupted/v2';
+export const RECONCILIATION_BACKUP_PREFIX = '@garagem-pe/state/reconciliation-backup/v1/';
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isString = (value: unknown): value is string => typeof value === 'string';
@@ -22,9 +23,23 @@ function isProfile(value: unknown): value is Profile {
   if (!isRecord(value) || !strings(value, ['name', 'email', 'phone', 'plate', 'vehicle'])) return false;
   try { validatedProfile(value as unknown as Profile); return true; } catch { return false; }
 }
+function validPhotoBackup(backup: unknown, garageId: string): boolean {
+  if (!isRecord(backup) || !isString(backup.accountId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(backup.accountId)
+    || !isStringList(backup.paths) || backup.paths.length < 3 || backup.paths.length > 6 || !isUnique(backup.paths)
+    || !isStringList(backup.localUris) || backup.localUris.length !== backup.paths.length || !isUnique(backup.localUris)
+    || !backup.localUris.every(uri => uri.startsWith('file:///')) || !isDate(backup.savedAt)) return false;
+  const prefix = `${backup.accountId}/${garageId}/`;
+  return backup.paths.every(path => path.startsWith(prefix) && /^[a-zA-Z0-9_-]+\.(jpe?g|png|webp|heic|heif)$/i.test(path.slice(prefix.length)));
+}
 function isGarage(value: unknown): value is Garage {
   if (!isRecord(value) || !nonempty(value, ['id', 'ownerId', 'ownerName']) || !strings(value, ['name', 'neighborhood', 'address', 'approximateAddress', 'complement', 'landmark', 'description', 'rules', 'accessInstructions'])) return false;
   if (typeof value.active !== 'boolean' || typeof value.authorized !== 'boolean' || (value.active && !value.authorized)) return false;
+  if (value.photoBackup !== undefined) {
+    const backup = value.photoBackup;
+    if (value.ownerId !== 'local' || !validPhotoBackup(backup, String(value.id))) return false;
+  }
+  if (value.photoBackupHistory !== undefined && (value.ownerId !== 'local' || !Array.isArray(value.photoBackupHistory)
+    || value.photoBackupHistory.length > 50 || !value.photoBackupHistory.every(backup => validPhotoBackup(backup, String(value.id))))) return false;
   if (!isNumber(value.rating) || value.rating < 0 || value.rating > 5 || !isInteger(value.reviews) || value.reviews < 0 || !isString(value.theme) || !['mint', 'sand', 'blue'].includes(value.theme)) return false;
   if (!isStringList(value.amenities) || !isUnique(value.amenities) || !isStringList(value.vehicleTypes) || !isUnique(value.vehicleTypes) || !isStringList(value.photos) || !isUnique(value.photos) || !isRecord(value.availability) || !Array.isArray(value.availability.days) || new Set(value.availability.days).size !== value.availability.days.length) return false;
   // Early v2 builds allowed six photos. Preserve those local files when loading;
@@ -136,3 +151,33 @@ export async function persistState(state: AppState): Promise<void> {
   try { await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { throw new Error(`Não foi possível salvar os dados neste aparelho. Tente novamente. Detalhe: ${errorDetail(error)}`); }
 }
 
+/** Preserve a local snapshot before replacing it with a remote copy. */
+function reconciliationPrefix(userId: string): string {
+  if (!userId.trim()) throw new Error('Conta inválida.');
+  return `${RECONCILIATION_BACKUP_PREFIX}${encodeURIComponent(userId)}/`;
+}
+
+export async function backupBeforeRemoteRestore(state: AppState, userId: string): Promise<void> {
+  if (!isAppState(state)) throw new Error('Não foi possível criar a cópia de segurança: dados inválidos.');
+  const prefix = `${reconciliationPrefix(userId)}${Date.now()}/`;
+  for (let index = 0; index < 100; index += 1) {
+    const key = `${prefix}${String(index).padStart(2, '0')}`;
+    if (await AsyncStorage.getItem(key) !== null) continue;
+    const serialized = JSON.stringify(state);
+    await AsyncStorage.setItem(key, serialized);
+    if (await AsyncStorage.getItem(key) !== serialized) throw new Error('Não foi possível verificar a cópia de segurança.');
+    return;
+  }
+  throw new Error('Não foi possível criar uma nova cópia de segurança.');
+}
+
+export async function loadLatestReconciliationBackup(userId: string): Promise<AppState | null> {
+  const prefix = reconciliationPrefix(userId);
+  const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(prefix)).sort().reverse();
+  if (!keys.length) return null;
+  const serialized = await AsyncStorage.getItem(keys[0]!);
+  let value: unknown;
+  try { value = serialized === null ? null : JSON.parse(serialized); } catch { value = null; }
+  if (!isAppState(value)) throw new Error('A cópia de segurança mais recente está inválida. Nenhum dado foi substituído.');
+  return value;
+}

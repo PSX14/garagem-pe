@@ -64,4 +64,3 @@ test('directory and cleanup failures still return the actionable Portuguese stor
   jest.mocked(FileSystem.deleteAsync).mockRejectedValue(new Error('Delete failed'));
   await expect(pickGaragePhotos(0)).rejects.toThrow('Não foi possível guardar as fotos');
 });
-

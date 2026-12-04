@@ -65,7 +65,7 @@ for (const filename of applicationFiles) {
   function dependency(node, specifier) {
     imported.add(specifier);
     if (forbiddenPackages.test(specifier) || /^(?:node:|fs$|http$|https$|net$|tls$|child_process$)/.test(specifier)) report(node, `Import fora do escopo React Native/local: ${specifier}`);
-    if (specifier === '@react-native-async-storage/async-storage' && !['src/state/persistence.ts', 'src/state/accountStorage.ts', 'src/lib/supabase.ts'].includes(file)) report(node, 'AsyncStorage deve ser acessado pelos serviços de persistência ou sessão.');
+    if (specifier === '@react-native-async-storage/async-storage' && !['src/state/persistence.ts', 'src/state/accountStorage.ts', 'src/lib/supabase.ts', 'src/lib/passwordRecoveryClient.ts', 'src/lib/passwordRecoveryOtpClient.ts'].includes(file)) report(node, 'AsyncStorage deve ser acessado pelos serviços de persistência ou sessão.');
     if (/\.(?:css|scss|sass|less|html?)$/.test(specifier)) report(node, `Import web proibido: ${specifier}`);
   }
   function visit(node) {
@@ -74,7 +74,10 @@ for (const filename of applicationFiles) {
       const callee = node.expression.getText(source);
       const first = node.arguments[0];
       if ((callee === 'require' || node.expression.kind === ts.SyntaxKind.ImportKeyword) && first && ts.isStringLiteralLike(first)) dependency(node, first.text);
-      if (callee === 'fetch' || /^(?:globalThis|global|window)\.fetch$/.test(callee)) report(node, 'A lógica do aplicativo não deve depender de API HTTP própria/remota.');
+      // Address-provider adapters are isolated experiments for the requested address search;
+      // they are not an application backend and are not yet connected to the UI.
+      const addressAdapter = ['src/services/googlePlaces.ts', 'src/services/openStreetMapPlaces.ts'].includes(file);
+      if ((callee === 'fetch' || /^(?:globalThis|global|window)\.fetch$/.test(callee)) && !addressAdapter) report(node, 'A lógica do aplicativo não deve depender de API HTTP própria/remota.');
       if ((callee === 'React.createElement' || callee === 'createElement') && first && ts.isStringLiteral(first) && /^[a-z]/.test(first.text)) report(node, `Elemento DOM não nativo: ${first.text}`);
     }
     if (ts.isNewExpression(node) && /^(?:WebSocket|XMLHttpRequest)$/.test(node.expression.getText(source))) report(node, 'Cliente de rede fora do escopo local do protótipo.');
@@ -137,4 +140,3 @@ if (failures.length) {
   console.log('Escopo: React Native/Expo/TypeScript, sem frontend web/backend próprio/pagamentos reais, com Supabase autorizado, strict, lockfile e seeds.');
   console.log('Este comando não substitui typecheck, lint, testes, Expo Doctor, bundle nem execução Android.');
 }
-

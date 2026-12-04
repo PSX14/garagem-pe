@@ -56,4 +56,3 @@ it('returns to the login screen when requested', () => {
 	fireEvent.press(screen.getByLabelText('Voltar para login'));
 	expect(onBack).toHaveBeenCalledTimes(1);
 });
-

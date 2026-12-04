@@ -2,7 +2,7 @@ import type { Booking, Garage } from './types';
 import { dateValue, HOUR_MS, requireCondition, timeMinutes } from './validation';
 
 /** Recife uses UTC−03:00 year-round. Never use the device's local timezone. */
-export function isWithinAvailability(garage: Garage, startAt: string, endAt: string): boolean {
+export function isWithinAvailability(garage: Pick<Garage, 'availability'>, startAt: string, endAt: string): boolean {
   const start = Date.parse(startAt);
   const end = Date.parse(endAt);
   const opens = timeMinutes(garage.availability.opens);

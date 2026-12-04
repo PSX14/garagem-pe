@@ -19,12 +19,14 @@ const dispatch = jest.fn<ReturnType<typeof useReadyApp>['dispatch']>();
 beforeEach(() => {
   jest.clearAllMocks();
   dispatch.mockReset();
-  app.mockReturnValue({ state, dispatch, loading: false, error: null, reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
+  app.mockReturnValue({ state, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
 async function advance(screen: ReturnType<typeof render>, times = 1) {
-  for (let index = 0; index < times; index += 1) act(() => { fireEvent.press(screen.getByTestId('garage-next-step')); });
+  for (let index = 0; index < times; index += 1) {
+    await act(async () => { fireEvent.press(screen.getByTestId('garage-next-step')); });
+  }
 }
 
 test('an incomplete listing cannot advance past the first step', async () => {
@@ -36,7 +38,7 @@ test('an incomplete listing cannot advance past the first step', async () => {
 });
 
 test('a legacy listing with fewer than three photos cannot proceed until three photos are selected', async () => {
-  app.mockReturnValue({ state: { ...state, garages: state.garages.map(garage => garage.id === 'boa-viagem' ? { ...garage, photos: [] } : garage) }, dispatch, loading: false, error: null, reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
+  app.mockReturnValue({ state: { ...state, garages: state.garages.map(garage => garage.id === 'boa-viagem' ? { ...garage, photos: [] } : garage) }, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
   jest.mocked(pickGaragePhotos).mockResolvedValueOnce(['file:///app/1.jpg', 'file:///app/2.jpg', 'file:///app/3.jpg']);
   const screen = render(<GarageEditor garageId="boa-viagem" onBack={jest.fn()} />);
   await advance(screen, 3);
@@ -146,7 +148,7 @@ test('rapid repeated taps start only one save and one photo selection', async ()
 test('abandoning a changed draft requires confirmation and preserves previously saved photos', async () => {
   const original = 'file:///app/documents/garagem-pe-photos/original.jpg';
   const added = 'file:///app/documents/garagem-pe-photos/draft.jpg';
-  app.mockReturnValue({ state: { ...state, garages: state.garages.map(garage => garage.id === 'boa-viagem' ? { ...garage, photos: [original] } : garage) }, dispatch, loading: false, error: null, reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
+  app.mockReturnValue({ state: { ...state, garages: state.garages.map(garage => garage.id === 'boa-viagem' ? { ...garage, photos: [original] } : garage) }, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: jest.fn<() => Promise<void>>() });
   jest.mocked(pickGaragePhotos).mockResolvedValueOnce([added]);
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const onBack = jest.fn();
@@ -166,4 +168,9 @@ test('abandoning a changed draft requires confirmation and preserves previously 
   for (const [uris] of jest.mocked(removeGaragePhotos).mock.calls) expect(uris).not.toContain(original);
   expect(dispatch).not.toHaveBeenCalled();
 });
+
+
+
+
+
 

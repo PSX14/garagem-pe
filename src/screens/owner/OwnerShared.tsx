@@ -7,8 +7,9 @@ import { colors } from '../../ui/theme';
 import { bookingDate } from './ownerAnalytics';
 
 export function GarageCover({ garage }: { garage: Garage }) {
-  const [failed, setFailed] = React.useState(false);
-  return garage.photos[0] && !failed ? <Image source={{ uri: garage.photos[0] }} onError={() => setFailed(true)} accessibilityLabel={`Foto da vaga ${garage.name}`} style={{ height: 160, borderRadius: 16, width: '100%' }} /> : <GarageArt theme={garage.theme} />;
+  const [failedUri, setFailedUri] = React.useState<string | null>(null);
+  const uri = garage.photos[0];
+  return uri && uri !== failedUri ? <Image source={{ uri }} onError={() => setFailedUri(uri)} accessibilityLabel={`Foto da vaga ${garage.name}`} style={{ height: 160, borderRadius: 16, width: '100%' }} /> : <GarageArt theme={garage.theme} />;
 }
 
 export function BookingCard({ booking, onPress }: { booking: Booking; onPress?: () => void }) {

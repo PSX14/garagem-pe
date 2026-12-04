@@ -61,4 +61,3 @@ test('new listing requires the authorization declaration and meaningful field va
   expect(errors.landmark).toBeDefined();
   expect(draftErrors({ ...initialDraft(garage), width: '2m' }).width).toBeDefined();
 });
-

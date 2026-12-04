@@ -23,7 +23,7 @@ const dispatch = jest.fn<(action: Action) => Promise<void>>().mockResolvedValue(
 beforeAll(async () => { await Feather.loadFont(); });
 beforeEach(() => {
   state = createInitialState(now); dispatch.mockClear(); jest.mocked(GarageMap).mockClear();
-  mockUseApp.mockImplementation(() => ({ state, dispatch, loading: false, error: null, reload: jest.fn(), restore: async () => undefined }));
+  mockUseApp.mockImplementation(() => ({ state, dispatch, loading: false, error: null, syncWarning: null, restoreRemoteCopy: jest.fn<() => Promise<void>>(), uploadLocalCopy: jest.fn<() => Promise<void>>(), restoreLocalBackup: jest.fn<() => Promise<void>>(), importOldLocalData: jest.fn<() => Promise<void>>(), reload: jest.fn(), restore: async () => undefined }));
 });
 
 it('shows only the approximate address before reservation', () => {
@@ -65,6 +65,10 @@ it('applies the same search and price filters to the offline list and the map ma
   await waitFor(() => expect(screen.getByText('Nenhuma vaga encontrada')).toBeTruthy());
   expect(jest.mocked(GarageMap).mock.lastCall?.[0].garages).toEqual([]);
   expect(dispatch).toHaveBeenLastCalledWith({ type: 'filters', filters: { ...state.filters, query: 'UFPE', maxPrice: 500 } });
+  fireEvent.press(screen.getByLabelText('Limpar filtros ativos'));
+  await waitFor(() => expect(screen.getByText('Garagem Boa Viagem')).toBeTruthy());
+  expect(jest.mocked(GarageMap).mock.lastCall?.[0].garages.length).toBeGreaterThan(0);
+  expect(dispatch).toHaveBeenLastCalledWith({ type: 'filters', filters: expect.objectContaining({ query: '', maxPrice: null }) });
 });
 
 it('lets an owner preview a listing without offering an unauthorized booking action', () => {
@@ -172,4 +176,9 @@ it('round-trips Recife wall-clock picker fields across UTC date boundaries', () 
   expect(fields.getDate()).toBe(9); expect(fields.getHours()).toBe(22); expect(fields.getMinutes()).toBe(30);
   expect(fromRecifePickerDate(fields).toISOString()).toBe(instant.toISOString());
 });
+
+
+
+
+
 

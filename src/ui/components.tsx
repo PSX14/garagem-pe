@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors } from './theme';
 import { Garage } from '../domain/types';
@@ -11,8 +11,31 @@ export function Icon({ name, size = 20, color = colors.ink }: { name: IconName; 
 export function Txt({ children, variant = 'body', color, style }: React.PropsWithChildren<{ variant?: 'body' | 'title' | 'heading' | 'label' | 'small'; color?: string; style?: React.ComponentProps<typeof Text>['style'] }>) {
   return <Text style={[s.text, s[variant], color ? { color } : undefined, style]}>{children}</Text>;
 }
-export function Screen({ children, testID, tone = 'light' }: React.PropsWithChildren<{ testID?: string; tone?: 'light' | 'dark' }>) {
-  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: tone === 'dark' ? colors.primary : colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView testID={testID} keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen} showsVerticalScrollIndicator={false}>{children}</ScrollView></KeyboardAvoidingView>;
+type InputInstance = React.ComponentRef<typeof TextInput>;
+type RevealInput = (target?: InputInstance | null) => void;
+const KeyboardScrollContext = createContext<RevealInput>(() => undefined);
+export function useKeyboardScroll(): RevealInput { return useContext(KeyboardScrollContext); }
+export function Screen({ children, testID, tone = 'light', keyboardAware = false }: React.PropsWithChildren<{ testID?: string; tone?: 'light' | 'dark'; keyboardAware?: boolean }>) {
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestedInput = useRef<InputInstance | null>(null);
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  const scheduleReveal = useCallback(() => {
+    if (!keyboardAware) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const focused = requestedInput.current ?? TextInput.State.currentlyFocusedInput();
+      if (focused) scroll.current?.scrollResponderScrollNativeHandleToKeyboard(focused, 24, true);
+    }, 120);
+  }, [keyboardAware]);
+  const revealFocused = useCallback<RevealInput>((target) => { requestedInput.current = target ?? null; scheduleReveal(); }, [scheduleReveal]);
+  useEffect(() => {
+    if (!keyboardAware) return;
+    const subscription = Keyboard.addListener('keyboardDidShow', event => { if (Platform.OS === 'android') setKeyboardInset(Math.max(0, event.endCoordinates.height)); scheduleReveal(); });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => { requestedInput.current = null; setKeyboardInset(0); if (timer.current) clearTimeout(timer.current); });
+    return () => { subscription.remove(); hidden.remove(); if (timer.current) clearTimeout(timer.current); };
+  }, [keyboardAware, scheduleReveal]);
+  return <KeyboardScrollContext.Provider value={revealFocused}><KeyboardAvoidingView style={{ flex: 1, backgroundColor: tone === 'dark' ? colors.primary : colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView ref={scroll} testID={testID} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.screen, keyboardInset > 0 && { paddingBottom: keyboardInset + 24 }]} showsVerticalScrollIndicator={false}>{children}</ScrollView></KeyboardAvoidingView></KeyboardScrollContext.Provider>;
 }
 export function BrandLogo({ light = false }: { light?: boolean }) {
   return <Row accessibilityLabel="Garagem PE"><View style={{ width: 38, height: 48, alignItems: 'center' }}><View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' }}><Txt variant="heading" color={colors.primary}>P</Txt></View><View style={{ marginTop: -2, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 13, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: colors.orange }} /></View><View><Txt variant="label" color={light ? colors.white : colors.primary} style={{ fontSize: 20, lineHeight: 25 }}>Garagem</Txt><Txt variant="label" color={light ? colors.orange : '#9C4D00'}>PE</Txt></View></Row>;
@@ -33,8 +56,9 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled = f
   const color = variant === 'danger' ? colors.danger : colors.primary;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={handle} style={({ pressed }) => [s.button, variant === 'primary' ? { backgroundColor: colors.orange } : variant === 'danger' ? { backgroundColor: colors.dangerLight } : { backgroundColor: colors.primaryLight }, (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.8 }]}>{busy ? <ActivityIndicator color={color} /> : <>{icon && <Icon name={icon} color={color} />}<Txt variant="label" color={color} style={{ flexShrink: 1, textAlign: 'center' }}>{title}</Txt></>}</Pressable>;
 }
-export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: string }) {
-  return <View style={{ gap: 7 }}><Txt variant="label">{label}</Txt><TextInput accessibilityLabel={label} placeholderTextColor="#8B948E" {...props} style={[s.input, props.multiline && { minHeight: 100, textAlignVertical: 'top' }, props.style]} />{error && <Txt variant="small" color={colors.danger}>{error}</Txt>}</View>;
+export function Field({ label, error, scrollTarget, ...props }: TextInputProps & { label: string; error?: string; scrollTarget?: React.RefObject<InputInstance | null> }) {
+  const revealFocused = useKeyboardScroll();
+  return <View style={{ gap: 7 }}><Txt variant="label">{label}</Txt><TextInput accessibilityLabel={label} placeholderTextColor="#8B948E" {...props} onFocus={event => { props.onFocus?.(event); revealFocused(scrollTarget?.current); }} style={[s.input, props.multiline && { minHeight: 100, textAlignVertical: 'top' }, props.style]} />{error && <Txt variant="small" color={colors.danger}>{error}</Txt>}</View>;
 }
 export function Card({ children, style }: React.PropsWithChildren<{ style?: React.ComponentProps<typeof View>['style'] }>) {
   return <View style={[s.card, style]}>{children}</View>;

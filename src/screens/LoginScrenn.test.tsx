@@ -3,6 +3,7 @@ import { afterEach, expect, it, jest } from '@jest/globals';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { LoginScreen } from './LoginScrenn';
+import { supabase } from '../lib/supabase';
 
 afterEach(() => { jest.restoreAllMocks(); });
 
@@ -65,6 +66,19 @@ it('opens account creation and explains password recovery', () => {
   expect(onCreateAccount).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  ['invalid_credentials', 'use a senha cadastrada anteriormente'],
+  ['email_not_confirmed', 'Confirme seu e-mail pelo link enviado'],
+])('shows the appropriate login guidance for %s', async (code, message) => {
+  jest.mocked(supabase.auth.signInWithPassword).mockResolvedValueOnce({ data: { user: null, session: null }, error: { code, message: 'erro de teste' } } as never);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const screen = render(<LoginScreen onBack={jest.fn()} onLogin={jest.fn()} onCreateAccount={jest.fn()} />);
+  fireEvent.changeText(screen.getByLabelText('E-mail'), 'pessoa@exemplo.com');
+  fireEvent.changeText(screen.getByLabelText('Senha'), 'senha-teste');
+  await act(async () => { fireEvent.press(screen.getByTestId('login-submit')); });
+  expect(alert).toHaveBeenCalledWith('Não foi possível entrar', expect.stringContaining(message));
+});
+
 
 
 // it('explains that account creation and password recovery are unavailable', () => {
@@ -81,4 +95,3 @@ it('opens account creation and explains password recovery', () => {
 //   expect(alert).toHaveBeenNthCalledWith(1, 'Recuperação indisponível', expect.any(String));
 //   expect(alert).toHaveBeenNthCalledWith(2, 'Cadastro indisponível', expect.any(String));
 // });
-

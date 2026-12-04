@@ -1,6 +1,7 @@
 import { validateGarage } from '../../domain/model';
 import type { Garage, GarageInput } from '../../domain/types';
 import { validateAvailability } from '../../domain/validation';
+import type { ResolvedAddress } from './AddressPicker';
 
 export const APPROXIMATE_AREAS = [
   { label: 'Boa Viagem', latitude: -8.1238, longitude: -34.9001 },
@@ -19,6 +20,20 @@ export type GarageDraft = Omit<GarageInput, 'pricePerHour' | 'pricePerDay' | 'ca
 export type DraftErrors = Partial<Record<keyof GarageDraft | 'form', string>>;
 export type UpdateDraft = <K extends keyof GarageDraft>(key: K, value: GarageDraft[K]) => void;
 
+/** Obriga a rever a região pública; o ponto confirmado permanece privado. */
+export function withConfirmedAddress(draft: GarageDraft, selected: ResolvedAddress): GarageDraft {
+  const { latitude, longitude } = selected.point;
+  if (!selected.address.trim() || !Number.isFinite(latitude) || Math.abs(latitude) > 90
+    || !Number.isFinite(longitude) || Math.abs(longitude) > 180) throw new Error('Endereço ou ponto selecionado inválido.');
+  return {
+    ...draft,
+    address: selected.address.trim(),
+    neighborhood: selected.neighborhood.trim() || draft.neighborhood,
+    approximateAddress: '',
+    privateLocation: { latitude, longitude, provider: selected.provider, ...(selected.placeId ? { placeId: selected.placeId } : {}) },
+  };
+}
+
 export function initialDraft(garage?: Garage): GarageDraft {
   return {
     name: garage?.name ?? '', neighborhood: garage?.neighborhood ?? '', address: garage?.address ?? '',
@@ -28,6 +43,7 @@ export function initialDraft(garage?: Garage): GarageDraft {
     photos: garage?.photos ?? [], spaceType: garage?.spaceType ?? 'garage', width: garage ? String(garage.width).replace('.', ',') : '', length: garage ? String(garage.length).replace('.', ',') : '',
     vehicleTypes: garage?.vehicleTypes ?? ['car'], availability: garage?.availability ?? { days: [0, 1, 2, 3, 4, 5, 6], opens: '00:00', closes: '24:00' },
     rules: garage?.rules ?? '', accessInstructions: garage?.accessInstructions ?? '', authorized: garage?.authorized ?? false,
+    ...(garage?.privateLocation ? { privateLocation: { ...garage.privateLocation } } : {}),
   };
 }
 
@@ -74,4 +90,3 @@ export const stepFields: (keyof GarageDraft)[][] = [
   ['photos', 'availability', 'pricePerHour', 'pricePerDay', 'rules'],
   ['accessInstructions', 'authorized'],
 ];
-

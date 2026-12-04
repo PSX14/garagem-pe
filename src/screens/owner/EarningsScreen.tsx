@@ -57,4 +57,3 @@ const styles = StyleSheet.create({
   bar: { width: '68%', borderRadius: 6 },
   barAmount: { textAlign: 'center', minHeight: 36, width: '100%' },
 });
-
